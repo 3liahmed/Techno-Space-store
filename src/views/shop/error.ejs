@@ -1,0 +1,7 @@
+<%- include('../partials/head', { title: String(code) }) %>
+<div class="container page narrow center">
+  <p class="error-code"><%= code %></p>
+  <h1><%= code === 404 ? t('error.notFound') : t('error.server') %></h1>
+  <a class="btn btn-primary" href="/"><%= t('error.home') %></a>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,17 @@
+<%- include('../partials/head', { title: t('acc.login') }) %>
+<div class="container page">
+  <div class="card auth-card">
+    <h1><%= t('acc.login') %></h1>
+    <% if (error) { %><p class="form-error"><%= error %></p><% } %>
+    <form method="post" action="/account/login">
+      <input type="hidden" name="next" value="<%= next %>">
+      <label><span><%= t('acc.phone') %></span>
+        <input name="phone" value="<%= phone %>" required inputmode="tel" maxlength="16" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
+      <label><span><%= t('acc.password') %></span>
+        <input name="password" type="password" required maxlength="200" autocomplete="current-password"></label>
+      <button class="btn btn-primary btn-block" type="submit"><%= t('acc.loginBtn') %></button>
+    </form>
+    <p class="auth-switch"><%= t('acc.noAccount') %> <a href="/account/register?next=<%= encodeURIComponent(next) %>"><%= t('acc.register') %></a></p>
+  </div>
+</div>
+<%- include('../partials/foot') %>

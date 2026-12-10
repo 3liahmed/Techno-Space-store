@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="<%= lang %>" dir="<%= dir %>" data-theme="<%= theme %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' && title ? title + ' · ' : '' %><%= store.name %></title>
+  <meta name="description" content="<%= store.name %> – <%= t('tagline') %>">
+  <meta name="color-scheme" content="dark light">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+<script type="application/json" id="i18n"><%- JSON.stringify({
+  lang,
+  added: t('product.added'),
+  remove: t('cart.remove'),
+  empty: t('cart.empty'),
+  sending: t('checkout.sending'),
+  submit: t('checkout.submit'),
+  error: t('checkout.error'),
+  outOfStock: t('product.outOfStock'),
+  qty: t('product.qty')
+}).replace(/</g, '\\u003c') %></script>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="container header-row">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">TS</span>
+      <span class="brand-text">
+        <strong><%= store.name %></strong>
+        <small><%= t('tagline') %></small>
+      </span>
+    </a>
+    <nav class="header-actions">
+      <a class="icon-btn" href="/cart" aria-label="<%= t('nav.cart') %>">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2M10 20.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0Zm8 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0Z"/></svg>
+        <span class="badge" id="cartCount" hidden>0</span>
+      </a>
+      <a class="icon-btn" href="<%= user ? '/account' : '/account/login' %>" aria-label="<%= user ? t('acc.title') : t('acc.login') %>" title="<%= user ? user.name : t('acc.login') %>">
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></g></svg>
+        <% if (user) { %><span class="dot" aria-hidden="true"></span><% } %>
+      </a>
+      <button class="icon-btn" type="button" id="themeToggle" aria-label="<%= t('theme.toggle') %>" title="<%= t('theme.toggle') %>">
+        <svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+      </button>
+      <a class="lang-btn" href="/lang/<%= lang === 'ar' ? 'en' : 'ar' %>?next=<%= encodeURIComponent(currentUrl) %>" lang="<%= lang === 'ar' ? 'en' : 'ar' %>"><%= t('lang.switch') %></a>
+    </nav>
+  </div>
+</header>
+<main id="main">

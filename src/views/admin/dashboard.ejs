@@ -1,0 +1,21 @@
+<%- include('../partials/admin-head', { title: 'Dashboard' }) %>
+<h1>Dashboard</h1>
+<div class="stats">
+  <a class="card stat" href="/admin/orders?status=NEW"><span>New orders</span><strong><%= stats.newOrders %></strong></a>
+  <a class="card stat" href="/admin/orders"><span>All orders</span><strong><%= stats.totalOrders %></strong></a>
+  <a class="card stat" href="/admin/products"><span>Products (visible / total)</span><strong><%= stats.activeProducts %> / <%= stats.products %></strong></a>
+  <a class="card stat" href="/admin/products"><span>Low stock (≤ 3)</span><strong><%= stats.lowStock %></strong></a>
+  <a class="card stat" href="/admin/customers"><span>Customer accounts</span><strong><%= stats.customers %></strong></a>
+  <div class="card stat"><span>Revenue from delivered orders</span><strong><%= money(stats.deliveredRevenue) %></strong></div>
+</div>
+
+<div class="row-between">
+  <h2>Latest orders</h2>
+  <a class="btn btn-primary btn-sm" href="/admin/products/new">+ Add product</a>
+</div>
+<% if (!recent.length) { %>
+  <p class="muted">No orders yet.</p>
+<% } else { %>
+  <%- include('orders-table', { orders: recent }) %>
+<% } %>
+<%- include('../partials/admin-foot') %>

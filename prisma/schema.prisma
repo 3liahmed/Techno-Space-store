@@ -1,0 +1,107 @@
+// Techno Space – database schema
+// Default: SQLite (zero setup). For production you can switch to PostgreSQL:
+//   provider = "postgresql"  and  DATABASE_URL="postgresql://user:pass@host:5432/db"
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String
+  // Bumped on password change so every old login token stops working.
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// Customer accounts (optional – guests can still order without an account)
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  phone        String   @unique
+  passwordHash String
+  city         String   @default("")
+  address      String   @default("")
+  tokenVersion Int      @default(0)
+  isBlocked    Boolean  @default(false)
+  orders       Order[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  nameEn    String
+  nameAr    String
+  slug      String    @unique
+  sortOrder Int       @default(0)
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Product {
+  id            Int         @id @default(autoincrement())
+  nameEn        String
+  nameAr        String
+  descriptionEn String      @default("")
+  descriptionAr String      @default("")
+  // Money is stored in piasters (1 EGP = 100) to avoid float rounding errors.
+  priceCents    Int
+  // Optional "before" price – only shown if the admin sets a real old price.
+  oldPriceCents Int?
+  stock         Int         @default(0)
+  imagePath     String?
+  isActive      Boolean     @default(true)
+  categoryId    Int?
+  category      Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  orderItems    OrderItem[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([isActive])
+  @@index([categoryId])
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())   // order number shown to you (#1, #2 …)
+  // Long random id used in the customer's order link, so nobody can guess other people's orders.
+  publicId      String      @unique @default(cuid())
+  customerName  String
+  phone         String
+  city          String
+  address       String
+  notes         String      @default("")
+  totalCents    Int
+  // NEW | CONFIRMED | SHIPPED | DELIVERED | CANCELLED
+  status        String      @default("NEW")
+  notifiedAt    DateTime?
+  userId        Int?
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items         OrderItem[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([status])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id         Int      @id @default(autoincrement())
+  orderId    Int
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  Int?
+  product    Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  // Snapshot of name & price at the moment of ordering.
+  nameEn     String
+  nameAr     String
+  priceCents Int
+  quantity   Int
+}

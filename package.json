@@ -1,0 +1,33 @@
+{
+  "name": "techno-space-store",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Techno Space – phone accessories store (Node.js + Express + Prisma)",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "init": "node scripts/init-env.js",
+    "setup": "prisma generate && prisma db push && node prisma/seed.js",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:push": "prisma db push",
+    "db:seed": "node prisma/seed.js",
+    "start:prod": "prisma db push --skip-generate && node prisma/seed.js --if-missing && node src/server.js",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.1",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.2",
+    "prisma": "^5.22.0"
+  }
+}

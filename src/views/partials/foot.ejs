@@ -1,0 +1,31 @@
+</main>
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">TS</span>
+        <span class="brand-text"><strong><%= store.name %></strong><small><%= t('tagline') %></small></span>
+      </a>
+    </div>
+    <div>
+      <h3 class="footer-title"><%= t('nav.contact') %></h3>
+      <a class="wa-link" href="https://wa.me/<%= store.whatsapp %>" target="_blank" rel="noopener noreferrer">
+        <%= t('footer.whatsapp') %>: <span dir="ltr">0<%= store.whatsapp.slice(2) %></span>
+      </a>
+    </div>
+    <% if (socials.length) { %>
+    <div>
+      <h3 class="footer-title"><%= t('footer.follow') %></h3>
+      <ul class="socials">
+        <% socials.forEach(function (s) { %>
+          <li><a class="social social-<%= s.key %>" href="<%= s.url %>" target="_blank" rel="noopener noreferrer"><%= s.label %></a></li>
+        <% }) %>
+      </ul>
+    </div>
+    <% } %>
+  </div>
+  <div class="container footer-bottom">© <%= year %> <%= store.name %>. <%= t('footer.rights') %></div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

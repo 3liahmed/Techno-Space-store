@@ -1,0 +1,11 @@
+<%- include('../partials/admin-head', { title: 'Log in' }) %>
+<div class="card login-card">
+  <h1>Admin login</h1>
+  <% if (error) { %><p class="form-error"><%= error %></p><% } %>
+  <form method="post" action="/admin/login" autocomplete="on">
+    <label><span>Username</span><input name="username" required autocomplete="username" maxlength="100"></label>
+    <label><span>Password</span><input name="password" type="password" required autocomplete="current-password" maxlength="200"></label>
+    <button class="btn btn-primary btn-block" type="submit">Log in</button>
+  </form>
+</div>
+<%- include('../partials/admin-foot') %>

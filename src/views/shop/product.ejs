@@ -1,0 +1,41 @@
+<%- include('../partials/head', { title: L(product, 'name') }) %>
+<div class="container page">
+  <a class="back" href="/">← <%= t('product.back') %></a>
+  <div class="product-detail">
+    <div class="product-detail-media card">
+      <% if (product.imagePath) { %>
+        <img src="<%= product.imagePath %>" alt="<%= L(product, 'name') %>" width="700" height="700">
+      <% } else { %>
+        <span class="placeholder" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="96" height="96"><rect x="7" y="2.5" width="10" height="19" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M11 18.5h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </span>
+      <% } %>
+    </div>
+    <div class="product-detail-info">
+      <% if (product.category) { %><a class="chip" href="/?cat=<%= encodeURIComponent(product.category.slug) %>"><%= L(product.category, 'name') %></a><% } %>
+      <h1><%= L(product, 'name') %></h1>
+      <div class="price-row big">
+        <span class="price"><%= money(product.priceCents) %></span>
+        <% if (product.oldPriceCents) { %><s class="old-price"><%= money(product.oldPriceCents) %></s><% } %>
+      </div>
+      <p class="stock <%= product.stock > 0 ? 'ok' : 'no' %>">
+        <% if (product.stock <= 0) { %><%= t('product.outOfStock') %>
+        <% } else if (product.stock <= 3) { %><%= t('product.onlyLeft', { n: product.stock }) %>
+        <% } else { %><%= t('product.inStock') %><% } %>
+      </p>
+      <% if (product.stock > 0) { %>
+      <div class="buy-row">
+        <label class="qty">
+          <span><%= t('product.qty') %></span>
+          <input type="number" id="qtyInput" min="1" max="<%= Math.min(product.stock, 99) %>" value="1" inputmode="numeric">
+        </label>
+        <button class="btn btn-primary add-to-cart" type="button" data-id="<%= product.id %>" data-qty-input="qtyInput"><%= t('product.addToCart') %></button>
+      </div>
+      <% } %>
+      <% const desc = L(product, 'description'); if (desc) { %>
+        <div class="description"><%= desc %></div>
+      <% } %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

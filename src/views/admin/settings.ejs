@@ -1,0 +1,23 @@
+<%- include('../partials/admin-head', { title: 'Settings' }) %>
+<h1>Settings</h1>
+
+<section class="card pad narrow-form">
+  <h2>Change password</h2>
+  <form method="post" action="/admin/settings/password">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label><span>Current password</span><input type="password" name="current" required autocomplete="current-password"></label>
+    <label><span>New password (min 10 characters)</span><input type="password" name="newPassword" required minlength="10" autocomplete="new-password"></label>
+    <label><span>Confirm new password</span><input type="password" name="confirm" required minlength="10" autocomplete="new-password"></label>
+    <button class="btn btn-primary" type="submit">Change password</button>
+  </form>
+</section>
+
+<section class="card pad narrow-form">
+  <h2>Store info</h2>
+  <p class="muted">Store name, WhatsApp number, social links and API keys are kept in the private <code>.env</code> file on the server – they are never shown in the browser. Edit <code>.env</code> and restart the server to change them.</p>
+  <dl class="dl">
+    <dt>Store</dt><dd><%= store.name %></dd>
+    <dt>Orders WhatsApp</dt><dd dir="ltr">0<%= store.whatsapp.slice(2) %></dd>
+  </dl>
+</section>
+<%- include('../partials/admin-foot') %>

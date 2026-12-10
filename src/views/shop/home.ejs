@@ -1,0 +1,41 @@
+<%- include('../partials/head', { title: '' }) %>
+<section class="hero">
+  <div class="container">
+    <h1><%= t('home.title') %></h1>
+    <p class="lead"><%= t('home.subtitle') %></p>
+    <form class="search" action="/" method="get" role="search">
+      <% if (activeCat) { %><input type="hidden" name="cat" value="<%= activeCat.slug %>"><% } %>
+      <input type="search" name="q" value="<%= q %>" placeholder="<%= t('home.search') %>" aria-label="<%= t('home.search') %>" maxlength="80">
+      <button class="btn btn-primary" type="submit"><%= t('home.searchBtn') %></button>
+    </form>
+  </div>
+</section>
+
+<div class="container">
+  <% if (categories.length) { %>
+  <nav class="chips" aria-label="Categories">
+    <a class="chip <%= !activeCat ? 'active' : '' %>" href="/<%= q ? '?q=' + encodeURIComponent(q) : '' %>"><%= t('home.all') %></a>
+    <% categories.forEach(function (c) { %>
+      <a class="chip <%= activeCat && activeCat.id === c.id ? 'active' : '' %>" href="/?cat=<%= encodeURIComponent(c.slug) %><%= q ? '&q=' + encodeURIComponent(q) : '' %>"><%= L(c, 'name') %></a>
+    <% }) %>
+  </nav>
+  <% } %>
+
+  <% if (storeIsEmpty) { %>
+    <p class="empty"><%= t('home.empty') %></p>
+  <% } else if (!products.length) { %>
+    <p class="empty"><%= t('home.noResults') %></p>
+  <% } else { %>
+    <div class="grid">
+      <% products.forEach(function (p) { %><%- include('../partials/product-card', { p }) %><% }) %>
+    </div>
+    <% if (pages > 1) { %>
+    <nav class="pager" aria-label="Pages">
+      <% for (let i = 1; i <= pages; i++) { %>
+        <a class="chip <%= i === page ? 'active' : '' %>" href="/?page=<%= i %><%= activeCat ? '&cat=' + encodeURIComponent(activeCat.slug) : '' %><%= q ? '&q=' + encodeURIComponent(q) : '' %>"><%= i %></a>
+      <% } %>
+    </nav>
+    <% } %>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

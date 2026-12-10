@@ -1,0 +1,23 @@
+<%- include('../partials/head', { title: t('order.id') + order.id }) %>
+<div class="container page narrow">
+  <div class="card order-done">
+    <div class="check" aria-hidden="true">✓</div>
+    <h1><%= t('order.thanks') %></h1>
+    <p class="muted"><%= t('order.id') %><%= order.id %> · <%= t('order.status') %>: <strong><%= t('status.' + order.status) %></strong></p>
+
+    <% if (order.status === 'NEW') { %>
+      <p><%= t('order.whatsappHint') %></p>
+      <a class="btn btn-whatsapp btn-block" href="<%= waLink %>" target="_blank" rel="noopener noreferrer"><%= t('order.sendWhatsapp') %></a>
+    <% } %>
+
+    <h2><%= t('order.items') %></h2>
+    <ul class="summary">
+      <% order.items.forEach(function (it) { %>
+        <li><span><%= L(it, 'name') %> × <%= it.quantity %></span><span><%= money(it.priceCents * it.quantity) %></span></li>
+      <% }) %>
+      <li class="summary-total"><span><%= t('cart.total') %></span><span><%= money(order.totalCents) %></span></li>
+    </ul>
+    <a class="btn btn-ghost" href="/"><%= t('cart.continue') %></a>
+  </div>
+</div>
+<%- include('../partials/foot') %>

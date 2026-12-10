@@ -1,0 +1,46 @@
+<%- include('../partials/admin-head', { title: 'Order #' + order.id }) %>
+<a class="back" href="/admin/orders">← All orders</a>
+<h1>Order #<%= order.id %> <span class="status status-<%= order.status.toLowerCase() %>"><%= order.status %></span></h1>
+<p class="muted"><%= order.createdAt.toLocaleString('en-GB', { timeZone: 'Africa/Cairo' }) %>
+  <% if (order.notifiedAt) { %> · WhatsApp notification sent<% } %></p>
+
+<div class="cols">
+  <section class="card pad">
+    <h2>Customer</h2>
+    <dl class="dl">
+      <dt>Name</dt><dd><%= order.customerName %></dd>
+      <dt>Account</dt><dd><% if (order.user) { %><a href="/admin/orders?customer=<%= order.user.id %>"><%= order.user.name %> (all orders)</a><% } else { %>Guest<% } %></dd>
+      <dt>Phone</dt><dd dir="ltr"><a href="tel:<%= order.phone %>"><%= order.phone %></a></dd>
+      <dt>City</dt><dd><%= order.city %></dd>
+      <dt>Address</dt><dd class="pre"><%= order.address %></dd>
+      <% if (order.notes) { %><dt>Notes</dt><dd class="pre"><%= order.notes %></dd><% } %>
+    </dl>
+    <a class="btn btn-whatsapp" href="<%= customerWa %>" target="_blank" rel="noopener noreferrer">Message customer on WhatsApp</a>
+  </section>
+
+  <section class="card pad">
+    <h2>Items</h2>
+    <ul class="summary">
+      <% order.items.forEach(function (it) { %>
+        <li><span><%= it.nameEn %><% if (it.nameAr && it.nameAr !== it.nameEn) { %> / <%= it.nameAr %><% } %> × <%= it.quantity %></span><span><%= money(it.priceCents * it.quantity) %></span></li>
+      <% }) %>
+      <li class="summary-total"><span>Total</span><span><%= money(order.totalCents) %></span></li>
+    </ul>
+
+    <% if (order.status !== 'CANCELLED') { %>
+    <form method="post" action="/admin/orders/<%= order.id %>/status" class="status-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label><span>Change status</span>
+        <select name="status">
+          <% ORDER_STATUSES.forEach(function (s) { %>
+            <option value="<%= s %>" <%= s === order.status ? 'selected' : '' %>><%= s %></option>
+          <% }) %>
+        </select>
+      </label>
+      <button class="btn btn-primary" type="submit">Update</button>
+      <p class="muted small">Choosing CANCELLED returns the items to stock and cannot be undone.</p>
+    </form>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/admin-foot') %>

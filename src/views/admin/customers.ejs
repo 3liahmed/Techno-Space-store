@@ -1,0 +1,36 @@
+<%- include('../partials/admin-head', { title: 'Customers' }) %>
+<h1>Customers</h1>
+<form class="search" method="get" action="/admin/customers">
+  <input type="search" name="q" value="<%= q %>" placeholder="Search by name or mobile…" maxlength="60">
+  <button class="btn btn-primary" type="submit">Search</button>
+</form>
+<p class="muted small mt">Customers who created an account on the site. Guests who ordered without an account appear only in Orders.</p>
+<% if (!customers.length) { %>
+  <p class="muted">No customer accounts<%= q ? ' match your search' : ' yet' %>.</p>
+<% } else { %>
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Name</th><th>Mobile</th><th>City</th><th>Orders</th><th>Joined</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  <% customers.forEach(function (c) { %>
+    <tr>
+      <td><strong><%= c.name %></strong></td>
+      <td dir="ltr"><a href="https://wa.me/2<%= c.phone %>" target="_blank" rel="noopener noreferrer"><%= c.phone %></a></td>
+      <td><%= c.city || '—' %></td>
+      <td><a href="/admin/orders?customer=<%= c.id %>"><%= c._count.orders %></a></td>
+      <td><%= c.createdAt.toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo' }) %></td>
+      <td><%= c.isBlocked ? 'Blocked' : 'Active' %></td>
+      <td class="actions">
+        <form method="post" action="/admin/customers/<%= c.id %>/block" class="inline confirm-form"
+              data-confirm="<%= c.isBlocked ? 'Unblock this customer?' : 'Block this customer? They will be logged out and cannot log in.' %>">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-sm <%= c.isBlocked ? 'btn-ghost' : 'btn-danger' %>" type="submit"><%= c.isBlocked ? 'Unblock' : 'Block' %></button>
+        </form>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('../partials/admin-foot') %>

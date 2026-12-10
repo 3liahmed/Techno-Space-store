@@ -1,0 +1,27 @@
+<%- include('../partials/head', { title: t('acc.register') }) %>
+<div class="container page">
+  <div class="card auth-card">
+    <h1><%= t('acc.register') %></h1>
+    <% if (errors.length) { %>
+      <div class="form-error"><ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul></div>
+    <% } %>
+    <form method="post" action="/account/register">
+      <input type="hidden" name="next" value="<%= next %>">
+      <label><span><%= t('acc.name') %></span>
+        <input name="name" value="<%= values.name || '' %>" required minlength="2" maxlength="80" autocomplete="name"></label>
+      <label><span><%= t('acc.phone') %></span>
+        <input name="phone" value="<%= values.phone || '' %>" required inputmode="tel" maxlength="16" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
+      <label><span><%= t('acc.password') %> <small>(<%= t('acc.passwordHint') %>)</small></span>
+        <input name="password" type="password" required minlength="8" maxlength="200" autocomplete="new-password"></label>
+      <label><span><%= t('acc.confirm') %></span>
+        <input name="confirm" type="password" required minlength="8" maxlength="200" autocomplete="new-password"></label>
+      <label><span><%= t('acc.city') %></span>
+        <input name="city" value="<%= values.city || '' %>" maxlength="60" autocomplete="address-level2"></label>
+      <label><span><%= t('acc.address') %></span>
+        <textarea name="address" rows="2" maxlength="300" autocomplete="street-address"><%= values.address || '' %></textarea></label>
+      <button class="btn btn-primary btn-block" type="submit"><%= t('acc.registerBtn') %></button>
+    </form>
+    <p class="auth-switch"><%= t('acc.haveAccount') %> <a href="/account/login?next=<%= encodeURIComponent(next) %>"><%= t('acc.login') %></a></p>
+  </div>
+</div>
+<%- include('../partials/foot') %>

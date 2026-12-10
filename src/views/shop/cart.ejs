@@ -1,0 +1,41 @@
+<%- include('../partials/head', { title: t('cart.title') }) %>
+<div class="container page">
+  <h1><%= t('cart.title') %></h1>
+
+  <div id="cartEmpty" class="empty" hidden>
+    <p><%= t('cart.empty') %></p>
+    <a class="btn btn-primary" href="/"><%= t('cart.continue') %></a>
+  </div>
+
+  <div id="cartFull" class="cart-layout" hidden>
+    <section class="card cart-items">
+      <ul id="cartList" class="cart-list"></ul>
+      <div class="cart-total">
+        <span><%= t('cart.total') %></span>
+        <strong id="cartTotal">—</strong>
+      </div>
+      <p class="muted small"><%= t('cart.shippingNote') %></p>
+    </section>
+
+    <section class="card checkout">
+      <h2><%= t('checkout.title') %></h2>
+      <% if (!user) { %><p class="muted small"><a href="/account/login?next=/cart"><%= t('acc.login') %></a> · <a href="/account/register?next=/cart"><%= t('acc.register') %></a> — <%= t('acc.guestNote') %></p><% } %>
+      <form id="checkoutForm" novalidate>
+        <label><span><%= t('checkout.name') %></span>
+          <input name="name" value="<%= user ? user.name : '' %>" required minlength="2" maxlength="80" autocomplete="name"></label>
+        <label><span><%= t('checkout.phone') %></span>
+          <input name="phone" value="<%= user ? user.phone : '' %>" required inputmode="tel" maxlength="16" placeholder="01xxxxxxxxx" dir="ltr" autocomplete="tel"></label>
+        <label><span><%= t('checkout.city') %></span>
+          <input name="city" value="<%= user ? user.city : '' %>" required minlength="2" maxlength="60" autocomplete="address-level2"></label>
+        <label><span><%= t('checkout.address') %></span>
+          <textarea name="address" required minlength="5" maxlength="300" rows="3" autocomplete="street-address"><%= user ? user.address : '' %></textarea></label>
+        <label><span><%= t('checkout.notes') %></span>
+          <textarea name="notes" maxlength="500" rows="2"></textarea></label>
+        <p class="pay-note"><%= t('checkout.payment') %></p>
+        <p class="form-error" id="checkoutError" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit" id="checkoutBtn"><%= t('checkout.submit') %></button>
+      </form>
+    </section>
+  </div>
+</div>
+<%- include('../partials/foot') %>
