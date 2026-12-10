@@ -19,7 +19,7 @@ function securityHeaders() {
         'default-src': ["'self'"],
         'script-src': ["'self'"],
         'style-src': ["'self'"],
-        'img-src': ["'self'", 'data:', 'blob:'],
+        'img-src': ["'self'", 'data:', 'blob:', 'https://*.public.blob.vercel-storage.com'],
         'connect-src': ["'self'"],
         'font-src': ["'self'"],
         'form-action': ["'self'"],

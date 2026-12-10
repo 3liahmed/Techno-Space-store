@@ -53,7 +53,10 @@ if (production) {
   console.log('✔ Local testing mode (http://localhost)');
 }
 
-if (!get('DATABASE_URL')) set('DATABASE_URL', '"file:./store.db"');
+const db = get('DATABASE_URL') || '';
+if (!db.startsWith('"postgres') && !db.startsWith('postgres')) {
+  console.log('⚠ Put your Neon PostgreSQL links in .env: DATABASE_URL and DATABASE_URL_UNPOOLED (see README).');
+}
 
 fs.writeFileSync(envPath, lines.join('\n'));
 console.log('✔ .env is ready. Next: npm run setup');

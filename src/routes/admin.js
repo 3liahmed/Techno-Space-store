@@ -1,18 +1,12 @@
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const multer = require('multer');
 const rateLimit = require('express-rate-limit');
 const prisma = require('../lib/prisma');
 const { requireAdmin, verifyCsrf, issueSession, clearSession } = require('../middleware/auth');
 const { ORDER_STATUSES, parseMoney, centsToInput, clean, slugify } = require('../lib/helpers');
+const { handleUpload, saveImage, removeImage } = require('../services/images');
 
 const router = express.Router();
-const config = require('../config');
-const UPLOAD_DIR = config.uploadDir;
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 // Admin pages must never be cached or indexed.
 router.use((req, res, next) => {
@@ -37,35 +31,6 @@ router.use((req, res, next) => {
   res.locals.flash = FLASH[req.query.m] || '';
   next();
 });
-
-/* ───────────── Image uploads ───────────── */
-const MIME_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: UPLOAD_DIR,
-    filename: (req, file, cb) => cb(null, crypto.randomBytes(16).toString('hex') + MIME_EXT[file.mimetype]),
-  }),
-  limits: { fileSize: 3 * 1024 * 1024, files: 1 },
-  fileFilter: (req, file, cb) => cb(null, Boolean(MIME_EXT[file.mimetype])),
-});
-
-// Check real file bytes, not just the browser-supplied type.
-function isRealImage(filePath) {
-  const fd = fs.openSync(filePath, 'r');
-  const buf = Buffer.alloc(12);
-  fs.readSync(fd, buf, 0, 12, 0);
-  fs.closeSync(fd);
-  const jpg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
-  const png = buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-  const webp = buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP';
-  return jpg || png || webp;
-}
-
-function removeUpload(publicPath) {
-  if (!publicPath || !publicPath.startsWith('/uploads/')) return;
-  const file = path.join(UPLOAD_DIR, path.basename(publicPath));
-  fs.promises.unlink(file).catch(() => {});
-}
 
 /* ───────────── Login / logout ───────────── */
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
@@ -168,18 +133,6 @@ async function renderProductForm(res, product, errors = [], status = 200) {
   res.status(status).render('admin/product-form', { product, categories, errors });
 }
 
-const handleUpload = (req, res, next) =>
-  upload.single('image')(req, res, (err) => {
-    if (err) {
-      req.uploadError = err.code === 'LIMIT_FILE_SIZE' ? 'Image is larger than 3 MB.' : 'Image upload failed.';
-    } else if (req.file && !isRealImage(req.file.path)) {
-      fs.promises.unlink(req.file.path).catch(() => {});
-      req.file = undefined;
-      req.uploadError = 'File is not a valid JPG, PNG or WEBP image.';
-    }
-    next();
-  });
-
 router.get('/products/new', async (req, res, next) => {
   try {
     await renderProductForm(res, { isActive: true, stock: 0 });
@@ -193,10 +146,9 @@ router.post('/products', handleUpload, verifyCsrf, async (req, res, next) => {
     const { data, errors } = readProductForm(req.body);
     if (req.uploadError) errors.push(req.uploadError);
     if (errors.length) {
-      if (req.file) removeUpload(`/uploads/${req.file.filename}`);
       return renderProductForm(res, { ...data, price: req.body.price, oldPrice: req.body.oldPrice }, errors, 400);
     }
-    if (req.file) data.imagePath = `/uploads/${req.file.filename}`;
+    if (req.file) data.imagePath = await saveImage(req.file);
     await prisma.product.create({ data });
     res.redirect('/admin/products?m=saved');
   } catch (err) {
@@ -222,7 +174,6 @@ router.post('/products/:id', handleUpload, verifyCsrf, async (req, res, next) =>
     const { data, errors } = readProductForm(req.body);
     if (req.uploadError) errors.push(req.uploadError);
     if (errors.length) {
-      if (req.file) removeUpload(`/uploads/${req.file.filename}`);
       return renderProductForm(
         res,
         { ...existing, ...data, price: req.body.price, oldPrice: req.body.oldPrice },
@@ -230,14 +181,16 @@ router.post('/products/:id', handleUpload, verifyCsrf, async (req, res, next) =>
         400
       );
     }
+    let oldImage = null;
     if (req.file) {
-      data.imagePath = `/uploads/${req.file.filename}`;
-      removeUpload(existing.imagePath);
+      data.imagePath = await saveImage(req.file);
+      oldImage = existing.imagePath;
     } else if (req.body.removeImage === 'on') {
       data.imagePath = null;
-      removeUpload(existing.imagePath);
+      oldImage = existing.imagePath;
     }
     await prisma.product.update({ where: { id }, data });
+    await removeImage(oldImage);
     res.redirect('/admin/products?m=saved');
   } catch (err) {
     next(err);
@@ -250,7 +203,7 @@ router.post('/products/:id/delete', verifyCsrf, async (req, res, next) => {
     const p = await prisma.product.findUnique({ where: { id } });
     if (p) {
       await prisma.product.delete({ where: { id } }); // past orders keep their name/price snapshot
-      removeUpload(p.imagePath);
+      await removeImage(p.imagePath);
     }
     res.redirect('/admin/products?m=deleted');
   } catch (err) {
@@ -392,7 +345,7 @@ router.get('/customers', async (req, res, next) => {
   try {
     const q = clean(req.query.q, 60);
     const customers = await prisma.user.findMany({
-      where: q ? { OR: [{ name: { contains: q } }, { phone: { contains: q } }] } : {},
+      where: q ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { phone: { contains: q } }] } : {},
       orderBy: { createdAt: 'desc' },
       take: 300,
       include: { _count: { select: { orders: true } } },

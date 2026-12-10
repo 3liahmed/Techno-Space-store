@@ -2,6 +2,9 @@ require('dotenv').config();
 
 const env = process.env;
 const isProd = env.NODE_ENV === 'production';
+// Running on Vercel? Vercel always serves HTTPS and sits behind its own proxy.
+const onVercel = Boolean(env.VERCEL);
+const vercelUrl = env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '';
 
 function required(name) {
   const v = env[name];
@@ -14,9 +17,10 @@ function required(name) {
 const config = {
   isProd,
   port: parseInt(env.PORT || '3000', 10),
-  publicUrl: (env.PUBLIC_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/+$/, ''),
-  forceHttps: env.FORCE_HTTPS === 'true',
-  trustProxy: env.TRUST_PROXY ? Number(env.TRUST_PROXY) || env.TRUST_PROXY : 0,
+  onVercel,
+  publicUrl: (env.PUBLIC_URL || vercelUrl || `http://localhost:${env.PORT || 3000}`).replace(/\/+$/, ''),
+  forceHttps: onVercel ? env.FORCE_HTTPS !== 'false' : env.FORCE_HTTPS === 'true',
+  trustProxy: onVercel ? 1 : env.TRUST_PROXY ? Number(env.TRUST_PROXY) || env.TRUST_PROXY : 0,
   ssl: {
     keyPath: env.SSL_KEY_PATH || '',
     certPath: env.SSL_CERT_PATH || '',
@@ -24,6 +28,8 @@ const config = {
   },
   jwtSecret: required('JWT_SECRET'),
   // Where product pictures are saved. On a host, point this at a persistent disk.
+  // Vercel Blob storage for pictures (needed on Vercel, where files on disk are not kept).
+  blobEnabled: Boolean(env.BLOB_READ_WRITE_TOKEN),
   uploadDir: env.UPLOAD_DIR || require('path').join(__dirname, '..', 'public', 'uploads'),
   store: {
     name: env.STORE_NAME || 'Techno Space',
@@ -48,6 +54,10 @@ if (config.jwtSecret.length < 32) {
 }
 
 // HTTPS is mandatory in production.
+if (onVercel && !config.blobEnabled) {
+  console.warn('⚠ BLOB_READ_WRITE_TOKEN is not set – product pictures cannot be uploaded on Vercel. Add Vercel Blob storage to the project.');
+}
+
 if (isProd && !config.forceHttps) {
   throw new Error('In production FORCE_HTTPS must be "true". Refusing to start over plain HTTP.');
 }

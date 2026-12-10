@@ -1,15 +1,10 @@
-# Render.com blueprint: New + → Blueprint → pick this GitHub repo.
-# Render gives the site free HTTPS automatically.
+# Render.com blueprint (optional – the main hosting option is Vercel, see README).
+# New + → Blueprint → pick this repo. Use a free Neon PostgreSQL database for DATABASE_URL.
 services:
   - type: web
     name: techno-space
     runtime: docker
-    plan: starter          # a paid plan is needed for the persistent disk below
-    healthCheckPath: /
-    disk:
-      name: data
-      mountPath: /data     # database + product pictures live here and survive restarts
-      sizeGB: 1
+    plan: free
     envVars:
       - key: NODE_ENV
         value: production
@@ -19,29 +14,17 @@ services:
         value: "1"
       - key: PORT
         value: "3000"
-      - key: DATABASE_URL
-        value: file:/data/store.db
-      - key: UPLOAD_DIR
-        value: /data/uploads
       - key: JWT_SECRET
         generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: BLOB_READ_WRITE_TOKEN
+        sync: false
       - key: PUBLIC_URL
-        sync: false        # you type it: https://techno-space.onrender.com or your own domain
+        sync: false
       - key: ADMIN_USERNAME
-        sync: false        # you type it in the Render dashboard (never in GitHub)
+        sync: false
       - key: ADMIN_PASSWORD
-        sync: false        # used only once to create the admin; delete it afterwards
-      - key: STORE_NAME
-        value: Techno Space
-      - key: STORE_WHATSAPP
-        value: "201558420517"
-      - key: SOCIAL_INSTAGRAM
-        value: https://www.instagram.com/spacetechno
-      - key: SOCIAL_FACEBOOK
-        value: https://www.facebook.com/share/1BQ2SSnfof/
-      - key: SOCIAL_TIKTOK
-        value: https://www.tiktok.com/@techno.space28
-      - key: SOCIAL_YOUTUBE
-        value: https://www.youtube.com/@TechnoSpace-k3h
-      - key: NOTIFY_PROVIDER
-        value: none
+        sync: false

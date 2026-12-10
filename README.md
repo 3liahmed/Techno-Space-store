@@ -35,41 +35,44 @@ An online store built with Node.js, Express and Prisma. It has an admin panel, c
 - **Prices come from the database,** never from the browser. Stock is decremented atomically, so the last item can't be sold twice.
 - **Image uploads:** only real JPG/PNG/WEBP files up to 3 MB are accepted, with random file names.
 
+## Put it online on Vercel (free)
+
+The site runs on Vercel. The database lives on **Neon** (free PostgreSQL) and product pictures on **Vercel Blob**, so nothing is lost between requests.
+
+1. Push the code to GitHub. Vercel deploys every push automatically.
+2. In your Vercel project, open **Storage**:
+   - **Create Database → Neon (Postgres)** and connect it to this project. This adds `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+   - **Create → Blob** (public) and connect it. This adds `BLOB_READ_WRITE_TOKEN`.
+3. Open **Settings → Environment Variables** and add these three:
+   - `JWT_SECRET`: a long random string. Make one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+   - `ADMIN_USERNAME`: your admin username.
+   - `ADMIN_PASSWORD`: used once to create the admin account. Delete it after the first successful deploy, then change your password in Admin → Settings.
+4. **Deployments → Redeploy.** The build creates the database tables and your admin account by itself.
+5. HTTPS is automatic on Vercel. To use your own domain, add it under **Settings → Domains**.
+
+Optional settings: `STORE_WHATSAPP` (default 201558420517), the `SOCIAL_*` links and `NOTIFY_PROVIDER`.
+
 ## Run it on your PC (Windows)
 
-Requirements: [Node.js 20+](https://nodejs.org). Open a terminal in this folder and run **one line at a time**:
+Requirements: [Node.js 20](https://nodejs.org). Open a terminal in this folder and run **one line at a time**:
 
 ```
 npm install
 npm run init
+```
+
+Then open `.env` and paste the two Neon links (`DATABASE_URL` and `DATABASE_URL_UNPOOLED`). You can copy them from Vercel → Storage → your Neon database → **.env.local** tab. Then run:
+
+```
 npm run setup
 npm start
 ```
-
-- `npm run init` fills in `.env` for local testing and makes a random secret key.
-- `npm run setup` creates the database, then asks for your admin username and password. The password is typed hidden and never saved in a file.
-
-Then open these:
 
 - Store: http://localhost:3000
 - Admin: http://localhost:3000/admin
 - Customer accounts: http://localhost:3000/account
 
-If you change `prisma/schema.prisma` later, run `npm run db:push`.
-
-## Put it online
-
-GitHub only stores the code. It can't run a server with a database, so the site needs a host. The project includes ready-made settings for **Render.com** (`render.yaml` + `Dockerfile`), and the Dockerfile also works on Railway, Fly.io or any VPS.
-
-**Render (simplest):**
-
-1. Create an account at render.com and connect your GitHub.
-2. Click **New + → Blueprint** and pick this repository. Render reads `render.yaml`.
-3. When asked, fill in these settings:
-   - `PUBLIC_URL`: for example `https://techno-space.onrender.com`, or your own domain later.
-   - `ADMIN_USERNAME` and `ADMIN_PASSWORD`: used once to create your admin account. Delete `ADMIN_PASSWORD` afterwards.
-4. Deploy. Render gives the site free HTTPS. The database and product pictures are kept on a 1 GB persistent disk, which needs Render's paid "Starter" plan (about $7 a month). Without a disk, data would be lost on every restart.
-5. To use your own domain, add it in Render under **Settings → Custom Domains** and update `PUBLIC_URL`.
+The PC and Vercel can share the same Neon database. If you change `prisma/schema.prisma` later, run `npm run db:push`.
 
 ## How orders reach your phone
 
@@ -83,9 +86,12 @@ GitHub only stores the code. It can't run a server with a database, so the site 
 
 ### بالعربي باختصار
 
+**على Vercel:** من Storage اعمل قاعدة بيانات Neon واعمل Blob واربطهم بالمشروع. بعدها من Settings → Environment Variables ضيف `JWT_SECRET` و `ADMIN_USERNAME` و `ADMIN_PASSWORD`، واعمل Redeploy.
+
+
 1. ثبّت Node.js، وافتح التيرمنال في الفولدر ده.
-2. اكتب الأوامر دي سطر سطر: `npm install` ثم `npm run init` ثم `npm run setup` ثم `npm start`.
+2. اكتب الأوامر دي سطر سطر: `npm install` ثم `npm run init`، بعدها حط روابط Neon في `.env`، وبعدها `npm run setup` ثم `npm start`.
 3. `npm run setup` هيسألك على اسم المستخدم وكلمة السر بتوع الأدمن، وانت اللي بتكتبهم.
 4. ادخل `/admin` واضف منتجاتك (الصورة والوصف والسعر والكمية).
 5. العملاء يقدروا يعملوا حساب من `/account` ويتابعوا طلباتهم.
-6. علشان الموقع يشتغل أونلاين لازم استضافة زي Render، لأن GitHub بيحفظ الكود بس. الخطوات في الجزء الإنجليزي فوق.
+6. قبل `npm run setup` على جهازك، حط روابط Neon في `.env`.

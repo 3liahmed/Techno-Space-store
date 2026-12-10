@@ -1,14 +1,17 @@
 // Techno Space – database schema
-// Default: SQLite (zero setup). For production you can switch to PostgreSQL:
-//   provider = "postgresql"  and  DATABASE_URL="postgresql://user:pass@host:5432/db"
+// Database: PostgreSQL (free on Neon – works on Vercel, Render, your PC …)
+//   DATABASE_URL          = pooled connection (used by the site)
+//   DATABASE_URL_UNPOOLED = direct connection (used to create/update tables)
+// Vercel's Neon integration fills in both automatically.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model Admin {

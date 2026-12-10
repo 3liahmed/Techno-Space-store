@@ -21,10 +21,10 @@ router.get('/', async (req, res, next) => {
     if (activeCat) where.categoryId = activeCat.id;
     if (q) {
       where.OR = [
-        { nameEn: { contains: q } },
-        { nameAr: { contains: q } },
-        { descriptionEn: { contains: q } },
-        { descriptionAr: { contains: q } },
+        { nameEn: { contains: q, mode: 'insensitive' } },
+        { nameAr: { contains: q, mode: 'insensitive' } },
+        { descriptionEn: { contains: q, mode: 'insensitive' } },
+        { descriptionAr: { contains: q, mode: 'insensitive' } },
       ];
     }
 

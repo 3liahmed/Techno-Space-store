@@ -5,7 +5,7 @@
   "description": "Techno Space – phone accessories store (Node.js + Express + Prisma)",
   "main": "src/server.js",
   "engines": {
-    "node": ">=20"
+    "node": "20.x"
   },
   "scripts": {
     "init": "node scripts/init-env.js",
@@ -15,10 +15,12 @@
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.js",
     "start:prod": "prisma db push --skip-generate && node prisma/seed.js --if-missing && node src/server.js",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "vercel-build": "prisma generate && prisma db push --skip-generate && node prisma/seed.js --if-missing"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
+    "@vercel/blob": "^1.0.0",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.5",
