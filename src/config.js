@@ -14,6 +14,22 @@ function required(name) {
   return v;
 }
 
+// Session-signing key. Uses JWT_SECRET if you set one (at least 32 characters).
+// Otherwise it is derived from DATABASE_URL, which is already secret – so on
+// Vercel nothing extra has to be typed in. Anyone who knows DATABASE_URL could
+// read the whole database anyway, so this adds no new risk.
+function resolveJwtSecret() {
+  const explicit = env.JWT_SECRET;
+  if (explicit && explicit !== 'change-me') {
+    if (explicit.length < 32) throw new Error('JWT_SECRET must be at least 32 characters long.');
+    return explicit;
+  }
+  if (env.DATABASE_URL) {
+    return require('crypto').createHash('sha256').update(`techno-space-session:${env.DATABASE_URL}`).digest('hex');
+  }
+  return required('JWT_SECRET');
+}
+
 const config = {
   isProd,
   port: parseInt(env.PORT || '3000', 10),
@@ -26,7 +42,8 @@ const config = {
     certPath: env.SSL_CERT_PATH || '',
     redirectPort: parseInt(env.HTTP_REDIRECT_PORT || '80', 10),
   },
-  jwtSecret: required('JWT_SECRET'),
+  jwtSecret: resolveJwtSecret(),
+  adminUsername: (env.ADMIN_USERNAME || '').trim(),
   // Where product pictures are saved. On a host, point this at a persistent disk.
   // Vercel Blob storage for pictures (needed on Vercel, where files on disk are not kept).
   blobEnabled: Boolean(env.BLOB_READ_WRITE_TOKEN),
@@ -49,9 +66,6 @@ const config = {
   },
 };
 
-if (config.jwtSecret.length < 32) {
-  throw new Error('JWT_SECRET must be at least 32 characters long.');
-}
 
 // HTTPS is mandatory in production.
 if (onVercel && !config.blobEnabled) {

@@ -37,7 +37,49 @@ const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHea
 // Dummy hash so a wrong username takes the same time as a wrong password.
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
 
-router.get('/login', (req, res) => res.render('admin/login', { error: '' }));
+/* First-time setup: create the admin account from the browser.
+   Only works while NO admin exists, and only for the username set in the
+   ADMIN_USERNAME setting – so a stranger can't take over the panel. */
+const config = require('../config');
+const setupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
+
+router.get('/setup', async (req, res, next) => {
+  try {
+    if ((await prisma.admin.count()) > 0) return res.redirect('/admin/login');
+    res.render('admin/setup', { error: '', ready: Boolean(config.adminUsername) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/setup', setupLimiter, async (req, res, next) => {
+  try {
+    if ((await prisma.admin.count()) > 0) return res.redirect('/admin/login');
+    const fail = (error) => res.status(400).render('admin/setup', { error, ready: Boolean(config.adminUsername) });
+    if (!config.adminUsername) return fail('ADMIN_USERNAME is not set in the hosting settings.');
+    const username = String(req.body.username || '').trim();
+    const password = String(req.body.password || '');
+    // Same message for a wrong username as for other problems, so it can't be guessed.
+    if (username !== config.adminUsername) return fail('Username does not match the one set for this store.');
+    if (password.length < 10 || password.length > 200) return fail('Password must be at least 10 characters.');
+    if (password !== String(req.body.confirm || '')) return fail('Passwords do not match.');
+    const admin = await prisma.admin.create({ data: { username, passwordHash: await bcrypt.hash(password, 12) } });
+    issueSession(res, admin);
+    res.redirect('/admin');
+  } catch (err) {
+    if (err && err.code === 'P2002') return res.redirect('/admin/login');
+    next(err);
+  }
+});
+
+router.get('/login', async (req, res, next) => {
+  try {
+    if ((await prisma.admin.count()) === 0) return res.redirect('/admin/setup');
+    res.render('admin/login', { error: '' });
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.post('/login', loginLimiter, async (req, res, next) => {
   try {

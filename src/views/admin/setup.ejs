@@ -1,0 +1,17 @@
+<%- include('../partials/admin-head', { title: 'First-time setup' }) %>
+<div class="card login-card">
+  <h1>Create the admin account</h1>
+  <% if (!ready) { %>
+    <p class="form-error">Add an <code>ADMIN_USERNAME</code> setting in your hosting (Vercel → Settings → Environment Variables), redeploy, then reload this page.</p>
+  <% } else { %>
+    <p class="muted small">This page works only once. Use the admin username that was set for this store, and choose a password (at least 10 characters).</p>
+    <% if (error) { %><p class="form-error"><%= error %></p><% } %>
+    <form method="post" action="/admin/setup" autocomplete="off">
+      <label><span>Username</span><input name="username" required maxlength="100" autocomplete="username"></label>
+      <label><span>Password</span><input name="password" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+      <label><span>Confirm password</span><input name="confirm" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+      <button class="btn btn-primary btn-block" type="submit">Create admin account</button>
+    </form>
+  <% } %>
+</div>
+<%- include('../partials/admin-foot') %>
