@@ -22,7 +22,7 @@ An online store built with Node.js, Express and Prisma. It has an admin panel, c
   - Orders: filter and change status. Cancelling returns items to stock.
   - Customers: search, see their orders, block or unblock.
   - Change your password.
-  - **2-step login:** after the password, a 6-digit code is emailed to the admin Gmail.
+  - Optional 2-step login (off by default): a 6-digit code emailed to the admin Gmail.
 - **Dark / light** mode button, plus an **English / العربية** button with full RTL. The site opens in Arabic by default.
 - **No fake content:** no fake reviews, ratings, "sold" counters or sample products. The store starts empty.
 
@@ -80,9 +80,9 @@ The PC and Vercel can share the same database. If you change `prisma/schema.pris
 **Code by email (Resend, free):**
 1. Sign up at resend.com **with the same Gmail** you'll use as `ADMIN_EMAIL` (no domain needed to send to yourself).
 2. Create an API key.
-3. In Vercel add `ADMIN_EMAIL` (your Gmail) and `RESEND_API_KEY` (type **Secret**), then redeploy.
+3. In Vercel add `ADMIN_2FA` = `true`, `ADMIN_EMAIL` (your Gmail) and `RESEND_API_KEY` (type **Secret**), then redeploy.
 
-Until this is set, the admin logs in with the password only and the dashboard shows a warning.
+It is **off by default**: without `ADMIN_2FA=true` the admin logs in with username + password only.
 
 Limits: one code per 60 seconds, 5 codes per hour, codes expire after 10 minutes, 5 wrong tries max.
 

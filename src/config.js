@@ -89,7 +89,9 @@ config.sms.consoleMode = !config.sms.twilioReady && !isProd;
 config.sms.available = config.sms.twilioReady || config.sms.consoleMode;
 config.email.ready = Boolean(config.email.resendKey && config.adminEmail);
 // Admin email codes: on when Resend + ADMIN_EMAIL are set, or printed in the terminal on your PC.
-config.email.available = config.email.ready || !isProd;
+// Admin email code is OFF unless ADMIN_2FA=true (then it needs RESEND_API_KEY + ADMIN_EMAIL).
+config.adminTwoStep = env.ADMIN_2FA === 'true';
+config.email.available = config.adminTwoStep && (config.email.ready || !isProd);
 
 if (onVercel && !config.blobEnabled) {
   console.warn('⚠ BLOB_READ_WRITE_TOKEN is not set – product pictures cannot be uploaded on Vercel. Add Vercel Blob storage to the project.');

@@ -212,7 +212,7 @@ router.get('/', async (req, res, next) => {
         deliveredRevenue: revenue._sum.totalCents || 0,
         customers,
       },
-      twoStepOff: config.isProd && !config.email.ready,
+      twoStepOff: config.adminTwoStep && config.isProd && !config.email.ready,
       recent,
     });
   } catch (err) {
