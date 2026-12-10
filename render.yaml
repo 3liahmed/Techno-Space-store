@@ -1,5 +1,5 @@
 # Render.com blueprint (optional – the main hosting option is Vercel, see README).
-# New + → Blueprint → pick this repo. Use a free Neon PostgreSQL database for DATABASE_URL.
+# New + → Blueprint → pick this repo. Use a free PostgreSQL database (Prisma Postgres or Neon) for DATABASE_URL.
 services:
   - type: web
     name: techno-space
@@ -17,8 +17,6 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: DATABASE_URL
-        sync: false
-      - key: DATABASE_URL_UNPOOLED
         sync: false
       - key: BLOB_READ_WRITE_TOKEN
         sync: false

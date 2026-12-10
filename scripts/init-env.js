@@ -55,7 +55,7 @@ if (production) {
 
 const db = get('DATABASE_URL') || '';
 if (!db.startsWith('"postgres') && !db.startsWith('postgres')) {
-  console.log('⚠ Put your Neon PostgreSQL links in .env: DATABASE_URL and DATABASE_URL_UNPOOLED (see README).');
+  console.log('⚠ Put your PostgreSQL link in .env: DATABASE_URL (copy it from Vercel → Storage, see README).');
 }
 
 fs.writeFileSync(envPath, lines.join('\n'));

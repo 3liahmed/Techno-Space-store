@@ -1,17 +1,14 @@
 // Techno Space – database schema
-// Database: PostgreSQL (free on Neon – works on Vercel, Render, your PC …)
-//   DATABASE_URL          = pooled connection (used by the site)
-//   DATABASE_URL_UNPOOLED = direct connection (used to create/update tables)
-// Vercel's Neon integration fills in both automatically.
+// Database: PostgreSQL (free Prisma Postgres or Neon from Vercel → Storage).
+//   DATABASE_URL = the direct postgres:// connection string (Vercel adds it automatically).
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Admin {

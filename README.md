@@ -37,11 +37,11 @@ An online store built with Node.js, Express and Prisma. It has an admin panel, c
 
 ## Put it online on Vercel (free)
 
-The site runs on Vercel. The database lives on **Neon** (free PostgreSQL) and product pictures on **Vercel Blob**, so nothing is lost between requests.
+The site runs on Vercel. The database is free PostgreSQL (**Prisma Postgres** or **Neon**) and product pictures on **Vercel Blob**, so nothing is lost between requests.
 
 1. Push the code to GitHub. Vercel deploys every push automatically.
 2. In your Vercel project, open **Storage**:
-   - **Create Database → Neon (Postgres)** and connect it to this project. This adds `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+   - **Create Database → Prisma Postgres** (or Neon) and connect it to this project. This adds `DATABASE_URL`.
    - **Create → Blob** (public) and connect it. This adds `BLOB_READ_WRITE_TOKEN`.
 3. Open **Settings → Environment Variables** and add these three:
    - `JWT_SECRET`: a long random string. Make one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
@@ -61,7 +61,7 @@ npm install
 npm run init
 ```
 
-Then open `.env` and paste the two Neon links (`DATABASE_URL` and `DATABASE_URL_UNPOOLED`). You can copy them from Vercel → Storage → your Neon database → **.env.local** tab. Then run:
+Then open `.env` and paste `DATABASE_URL`. You can copy it from Vercel → Storage → your database → **.env.local** tab. Then run:
 
 ```
 npm run setup
@@ -72,7 +72,7 @@ npm start
 - Admin: http://localhost:3000/admin
 - Customer accounts: http://localhost:3000/account
 
-The PC and Vercel can share the same Neon database. If you change `prisma/schema.prisma` later, run `npm run db:push`.
+The PC and Vercel can share the same database. If you change `prisma/schema.prisma` later, run `npm run db:push`.
 
 ## How orders reach your phone
 
@@ -86,12 +86,12 @@ The PC and Vercel can share the same Neon database. If you change `prisma/schema
 
 ### بالعربي باختصار
 
-**على Vercel:** من Storage اعمل قاعدة بيانات Neon واعمل Blob واربطهم بالمشروع. بعدها من Settings → Environment Variables ضيف `JWT_SECRET` و `ADMIN_USERNAME` و `ADMIN_PASSWORD`، واعمل Redeploy.
+**على Vercel:** من Storage اعمل قاعدة بيانات (Prisma Postgres أو Neon) واعمل Blob واربطهم بالمشروع. بعدها من Settings → Environment Variables ضيف `JWT_SECRET` و `ADMIN_USERNAME` و `ADMIN_PASSWORD`، واعمل Redeploy.
 
 
 1. ثبّت Node.js، وافتح التيرمنال في الفولدر ده.
-2. اكتب الأوامر دي سطر سطر: `npm install` ثم `npm run init`، بعدها حط روابط Neon في `.env`، وبعدها `npm run setup` ثم `npm start`.
+2. اكتب الأوامر دي سطر سطر: `npm install` ثم `npm run init`، بعدها حط `DATABASE_URL` في `.env`، وبعدها `npm run setup` ثم `npm start`.
 3. `npm run setup` هيسألك على اسم المستخدم وكلمة السر بتوع الأدمن، وانت اللي بتكتبهم.
 4. ادخل `/admin` واضف منتجاتك (الصورة والوصف والسعر والكمية).
 5. العملاء يقدروا يعملوا حساب من `/account` ويتابعوا طلباتهم.
-6. قبل `npm run setup` على جهازك، حط روابط Neon في `.env`.
+6. قبل `npm run setup` على جهازك، حط `DATABASE_URL` في `.env`.
