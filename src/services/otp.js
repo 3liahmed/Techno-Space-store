@@ -50,7 +50,10 @@ async function sendEmailCode(to, code) {
     } catch {
       /* ignore */
     }
-    throw new Error(`Resend ${r.status} ${detail}`);
+    // Describe the key's shape (never the key itself) to make setup mistakes obvious in the logs.
+    const k = config.email.resendKey;
+    const shape = `key starts with "re_": ${k.startsWith('re_')}, length: ${k.length}`;
+    throw new Error(`Resend ${r.status} ${detail} (${shape})`);
   }
 }
 

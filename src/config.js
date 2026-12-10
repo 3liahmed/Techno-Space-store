@@ -69,7 +69,8 @@ const config = {
   // Admin 2-step login: a 6-digit code emailed to this address (via Resend – free).
   adminEmail: (env.ADMIN_EMAIL || '').trim().toLowerCase(),
   email: {
-    resendKey: env.RESEND_API_KEY || '',
+    // Trim spaces/quotes that sneak in when pasting.
+    resendKey: (env.RESEND_API_KEY || '').trim().replace(/^['"]+|['"]+$/g, '').replace(/^Bearer\s+/i, ''),
     from: env.EMAIL_FROM || 'Techno Space <onboarding@resend.dev>',
   },
   notify: {
