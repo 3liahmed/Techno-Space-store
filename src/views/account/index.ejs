@@ -41,16 +41,6 @@
         </form>
       </section>
 
-      <section class="card pad mt">
-        <h2><%= t('acc.changePw') %></h2>
-        <form method="post" action="/account/password">
-          <input type="hidden" name="_csrf" value="<%= userCsrf %>">
-          <label><span><%= t('acc.currentPw') %></span><input type="password" name="current" required autocomplete="current-password"></label>
-          <label><span><%= t('acc.newPw') %></span><input type="password" name="newPassword" required minlength="8" autocomplete="new-password"></label>
-          <label><span><%= t('acc.confirm') %></span><input type="password" name="confirm" required minlength="8" autocomplete="new-password"></label>
-          <button class="btn btn-ghost" type="submit"><%= t('acc.changePw') %></button>
-        </form>
-      </section>
     </aside>
   </div>
 </div>

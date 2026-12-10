@@ -5,6 +5,8 @@ const prisma = require('../lib/prisma');
 const { requireAdmin, verifyCsrf, issueSession, clearSession } = require('../middleware/auth');
 const { ORDER_STATUSES, parseMoney, centsToInput, clean, slugify } = require('../lib/helpers');
 const { handleUpload, saveImage, removeImage } = require('../services/images');
+const jwt = require('jsonwebtoken');
+const { sendCode, checkCode, maskEmail } = require('../services/otp');
 
 const router = express.Router();
 
@@ -26,6 +28,7 @@ const FLASH = {
   pwweak: 'New password must be at least 10 characters and both fields must match.',
   catinuse: 'Category saved.',
   final: 'Cancelled orders cannot be changed.',
+  sent: 'A new code was sent.',
 };
 router.use((req, res, next) => {
   res.locals.flash = FLASH[req.query.m] || '';
@@ -90,8 +93,89 @@ router.post('/login', loginLimiter, async (req, res, next) => {
     if (!admin || !ok) {
       return res.status(401).render('admin/login', { error: 'Wrong username or password.' });
     }
+    // Step 2: a 6-digit code to the admin email (when email is set up).
+    if (!config.email.available) {
+      issueSession(res, admin);
+      return res.redirect('/admin');
+    }
+    setPending(res, admin);
+    const sent = await sendCode(adminTarget(), 'admin');
+    res.redirect(`/admin/verify${sent.ok ? '' : `?e=${sent.error}`}`);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/* ───────────── Step 2: email code ───────────── */
+const PENDING_COOKIE = 'ts_admin_2fa';
+const pendingOpts = () => ({ httpOnly: true, secure: config.forceHttps, sameSite: 'strict', path: '/admin', maxAge: 10 * 60 * 1000 });
+const adminTarget = () => config.adminEmail || 'admin@localhost';
+
+function setPending(res, admin) {
+  const token = jwt.sign({ sub: admin.id, tv: admin.tokenVersion, kind: 'admin2fa' }, config.jwtSecret, {
+    expiresIn: '10m',
+    algorithm: 'HS256',
+  });
+  res.cookie(PENDING_COOKIE, token, pendingOpts());
+}
+
+async function getPendingAdmin(req) {
+  try {
+    const p = jwt.verify(req.cookies[PENDING_COOKIE] || '', config.jwtSecret, { algorithms: ['HS256'] });
+    if (p.kind !== 'admin2fa') return null;
+    const admin = await prisma.admin.findUnique({ where: { id: Number(p.sub) } });
+    return admin && admin.tokenVersion === p.tv ? admin : null;
+  } catch {
+    return null;
+  }
+}
+
+const CODE_ERRORS = {
+  wrong: 'Wrong code. Try again.',
+  expired: 'This code has expired. Send a new one.',
+  too_many: 'Too many wrong tries. Send a new code.',
+  wait: 'Please wait a minute before sending another code.',
+  limit: 'Too many codes sent. Try again in an hour.',
+  send_failed: 'The email could not be sent. Check RESEND_API_KEY and ADMIN_EMAIL in Vercel.',
+  unavailable: 'Email codes are not set up.',
+};
+
+function renderVerify(res, error, status = 200) {
+  res.status(status).render('admin/verify', {
+    error,
+    masked: maskEmail(adminTarget()),
+    devMode: !config.email.ready,
+  });
+}
+
+router.get('/verify', async (req, res, next) => {
+  try {
+    if (!(await getPendingAdmin(req))) return res.redirect('/admin/login');
+    renderVerify(res, CODE_ERRORS[req.query.e] || '');
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/verify', loginLimiter, async (req, res, next) => {
+  try {
+    const admin = await getPendingAdmin(req);
+    if (!admin) return res.redirect('/admin/login');
+    const result = await checkCode(adminTarget(), 'admin', req.body.code);
+    if (result !== 'ok') return renderVerify(res, CODE_ERRORS[result], 400);
+    res.clearCookie(PENDING_COOKIE, { path: '/admin' });
     issueSession(res, admin);
     res.redirect('/admin');
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/verify/resend', loginLimiter, async (req, res, next) => {
+  try {
+    if (!(await getPendingAdmin(req))) return res.redirect('/admin/login');
+    const sent = await sendCode(adminTarget(), 'admin');
+    res.redirect(`/admin/verify${sent.ok ? '?m=sent' : `?e=${sent.error}`}`);
   } catch (err) {
     next(err);
   }
@@ -128,6 +212,7 @@ router.get('/', async (req, res, next) => {
         deliveredRevenue: revenue._sum.totalCents || 0,
         customers,
       },
+      twoStepOff: config.isProd && !config.email.ready,
       recent,
     });
   } catch (err) {

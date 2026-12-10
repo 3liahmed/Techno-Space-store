@@ -1,17 +1,81 @@
 <%- include('../partials/head', { title: t('acc.login') }) %>
+<script type="application/json" id="otp-i18n"><%- JSON.stringify({
+  phone: t('acc.err.phone'),
+  wait: t('otp.err.wait'),
+  limit: t('otp.err.limit'),
+  unavailable: t('otp.err.unavailable'),
+  send_failed: t('otp.err.sendFailed'),
+  wrong: t('otp.err.wrong'),
+  expired: t('otp.err.expired'),
+  too_many: t('otp.err.tooMany'),
+  blocked: t('otp.err.blocked'),
+  name: t('acc.err.name'),
+  generic: t('checkout.error'),
+  resendIn: t('otp.resendIn'),
+  resend: t('otp.resend'),
+  devNote: t('otp.devNote')
+}).replace(/</g, '\\u003c') %></script>
+
 <div class="container page">
-  <div class="card auth-card">
-    <h1><%= t('acc.login') %></h1>
-    <% if (error) { %><p class="form-error"><%= error %></p><% } %>
-    <form method="post" action="/account/login">
-      <input type="hidden" name="next" value="<%= next %>">
+  <div class="card auth-card otp-card" id="otpFlow" data-next="<%= next %>">
+
+    <% if (!smsAvailable) { %>
+      <div class="otp-step active">
+        <div class="otp-icon" aria-hidden="true">📱</div>
+        <h1><%= t('acc.login') %></h1>
+        <p class="muted"><%= t('otp.err.unavailable') %></p>
+        <a class="btn btn-ghost btn-block" href="/"><%= t('cart.continue') %></a>
+      </div>
+    <% } else { %>
+
+    <!-- Step 1: phone -->
+    <form class="otp-step active" data-step="phone" novalidate>
+      <div class="otp-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30"><rect x="7" y="2.5" width="10" height="19" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 18.5h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </div>
+      <h1><%= t('otp.title') %></h1>
+      <p class="muted"><%= t('otp.subtitle') %></p>
       <label><span><%= t('acc.phone') %></span>
-        <input name="phone" value="<%= phone %>" required inputmode="tel" maxlength="16" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
-      <label><span><%= t('acc.password') %></span>
-        <input name="password" type="password" required maxlength="200" autocomplete="current-password"></label>
-      <button class="btn btn-primary btn-block" type="submit"><%= t('acc.loginBtn') %></button>
+        <input name="phone" required inputmode="tel" maxlength="16" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel" class="phone-input"></label>
+      <p class="form-error otp-error" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit"><span class="btn-label"><%= t('otp.send') %></span><span class="spinner" aria-hidden="true"></span></button>
     </form>
-    <p class="auth-switch"><%= t('acc.noAccount') %> <a href="/account/register?next=<%= encodeURIComponent(next) %>"><%= t('acc.register') %></a></p>
+
+    <!-- Step 2: code -->
+    <form class="otp-step" data-step="code" novalidate>
+      <div class="otp-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 6h16v12H4z M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </div>
+      <h1><%= t('otp.enterCode') %></h1>
+      <p class="muted"><%= t('otp.sentTo') %> <strong dir="ltr" class="otp-masked"></strong></p>
+      <%- include('../partials/otp-boxes', { digitLabel: t('otp.digit') }) %>
+      <% if (devMode) { %><p class="dev-note small" hidden></p><% } %>
+      <p class="form-error otp-error" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit"><span class="btn-label"><%= t('otp.verify') %></span><span class="spinner" aria-hidden="true"></span></button>
+      <div class="otp-links">
+        <button type="button" class="link-plain otp-resend" disabled></button>
+        <button type="button" class="link-plain otp-change"><%= t('otp.changeNumber') %></button>
+      </div>
+    </form>
+
+    <!-- Step 3: name (new customers only) -->
+    <form class="otp-step" data-step="name" novalidate>
+      <div class="otp-icon" aria-hidden="true">👋</div>
+      <h1><%= t('otp.welcome') %></h1>
+      <p class="muted"><%= t('otp.welcomeSub') %></p>
+      <label><span><%= t('acc.name') %></span><input name="name" required minlength="2" maxlength="80" autocomplete="name"></label>
+      <label><span><%= t('acc.city') %></span><input name="city" maxlength="60" autocomplete="address-level2"></label>
+      <label><span><%= t('acc.address') %></span><textarea name="address" rows="2" maxlength="300" autocomplete="street-address"></textarea></label>
+      <p class="form-error otp-error" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit"><span class="btn-label"><%= t('acc.registerBtn') %></span><span class="spinner" aria-hidden="true"></span></button>
+    </form>
+
+    <!-- Done -->
+    <div class="otp-step" data-step="done">
+      <svg class="success-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none"/><path fill="none" d="M15 27l7 7 15-15"/></svg>
+      <h1><%= t('otp.done') %></h1>
+    </div>
+    <% } %>
   </div>
 </div>
 <%- include('../partials/foot') %>

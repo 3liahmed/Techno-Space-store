@@ -1,0 +1,21 @@
+<%- include('../partials/admin-head', { title: 'Enter code' }) %>
+<div class="card login-card otp-card">
+  <div class="otp-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 6h16v12H4z M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  </div>
+  <h1>Check your email</h1>
+  <p class="muted">We sent a 6-digit code to <strong dir="ltr"><%= masked %></strong>. It expires in 10 minutes.</p>
+  <% if (devMode) { %><p class="dev-note small">Testing mode: the code is printed in the terminal where the server runs.</p><% } %>
+  <% if (error) { %><p class="form-error" data-shake><%= error %></p><% } %>
+  <form method="post" action="/admin/verify" class="otp-auto-submit" autocomplete="off">
+    <%- include('../partials/otp-boxes', { digitLabel: 'Digit' }) %>
+    <button class="btn btn-primary btn-block" type="submit"><span class="btn-label">Verify</span><span class="spinner" aria-hidden="true"></span></button>
+  </form>
+  <div class="otp-links">
+    <form method="post" action="/admin/verify/resend" class="inline">
+      <button class="link-plain" type="submit">Send a new code</button>
+    </form>
+    <a class="link-plain" href="/admin/login">Back to login</a>
+  </div>
+</div>
+<%- include('../partials/admin-foot') %>

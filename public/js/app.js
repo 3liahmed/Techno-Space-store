@@ -1,4 +1,3 @@
-
 (function () {
   'use strict';
 
@@ -94,6 +93,191 @@
   });
 
   updateBadge();
+
+  /* ---------- 6-digit code boxes ---------- */
+  function setupOtp(root, onComplete) {
+    var boxes = [].slice.call(root.querySelectorAll('.otp-box'));
+    var hidden = root.querySelector('input[name="code"]');
+    function value() { return boxes.map(function (b) { return b.value; }).join(''); }
+    function sync() {
+      hidden.value = value();
+      boxes.forEach(function (b) { b.classList.toggle('filled', b.value !== ''); });
+      if (hidden.value.length === boxes.length && onComplete) onComplete(hidden.value);
+    }
+    function fill(digits, from) {
+      var i = from;
+      digits.split('').forEach(function (d) { if (i < boxes.length) { boxes[i].value = d; i++; } });
+      boxes[Math.min(i, boxes.length - 1)].focus();
+      sync();
+    }
+    function toEnglish(s) { return String(s).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }); }
+    boxes.forEach(function (box, i) {
+      box.addEventListener('input', function () {
+        var digits = toEnglish(box.value).replace(/\D/g, '');
+        box.value = '';
+        if (digits) fill(digits, i); else sync();
+      });
+      box.addEventListener('keydown', function (e) {
+        if (e.key === 'Backspace' && !box.value && i > 0) { boxes[i - 1].value = ''; boxes[i - 1].focus(); sync(); e.preventDefault(); }
+        else if (e.key === 'ArrowLeft') { (boxes[document.dir === 'rtl' ? i + 1 : i - 1] || box).focus(); }
+        else if (e.key === 'ArrowRight') { (boxes[document.dir === 'rtl' ? i - 1 : i + 1] || box).focus(); }
+      });
+      box.addEventListener('paste', function (e) {
+        var text = toEnglish((e.clipboardData || window.clipboardData).getData('text')).replace(/\D/g, '');
+        if (text) { e.preventDefault(); fill(text.slice(0, boxes.length), 0); }
+      });
+      box.addEventListener('focus', function () { box.select(); });
+    });
+    return {
+      value: value,
+      focus: function () { (boxes.find(function (b) { return !b.value; }) || boxes[0]).focus(); },
+      clear: function () { boxes.forEach(function (b) { b.value = ''; }); sync(); boxes[0].focus(); },
+      shake: function () {
+        root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake');
+        if (navigator.vibrate) { try { navigator.vibrate(120); } catch (e) { /* ignore */ } }
+      },
+      success: function () { root.classList.add('ok'); }
+    };
+  }
+
+  function setBusy(btn, busy) {
+    if (!btn) return;
+    btn.disabled = busy;
+    btn.classList.toggle('busy', busy);
+  }
+
+  // Admin code page: plain form that submits itself when 6 digits are typed.
+  document.querySelectorAll('form.otp-auto-submit').forEach(function (form) {
+    var root = form.querySelector('[data-otp]');
+    var btn = form.querySelector('button[type="submit"]');
+    var otp = setupOtp(root, function () { setBusy(btn, true); form.submit(); });
+    form.addEventListener('submit', function (e) {
+      if (otp.value().length !== 6) { e.preventDefault(); otp.shake(); }
+      else setBusy(btn, true);
+    });
+    if (document.querySelector('[data-shake]')) otp.shake();
+    otp.focus();
+  });
+
+  // Customer login: phone -> code -> (name) -> done, with animated steps.
+  var flow = document.getElementById('otpFlow');
+  if (flow && flow.querySelector('[data-step="phone"]')) {
+    var OT = {};
+    try { OT = JSON.parse(document.getElementById('otp-i18n').textContent); } catch (e) { OT = {}; }
+    var steps = {};
+    flow.querySelectorAll('.otp-step').forEach(function (s) { steps[s.getAttribute('data-step')] = s; });
+    var state = { phone: '', timer: null };
+    var codeForm = steps.code;
+    var otpCtl = setupOtp(codeForm.querySelector('[data-otp]'), function () { submitCode(); });
+    var resendBtn = codeForm.querySelector('.otp-resend');
+
+    function show(name) {
+      Object.keys(steps).forEach(function (k) { steps[k].classList.toggle('active', k === name); });
+      var first = steps[name].querySelector('input:not([type=hidden])');
+      if (name === 'code') setTimeout(function () { otpCtl.focus(); }, 50);
+      else if (first) setTimeout(function () { first.focus(); }, 50);
+    }
+    function err(step, key, extra) {
+      var box = steps[step].querySelector('.otp-error');
+      if (!key) { box.hidden = true; return; }
+      var msg = OT[key] || OT.generic;
+      if (key === 'wait' && extra) msg = OT.wait;
+      box.textContent = msg;
+      box.hidden = false;
+      box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+    }
+    function post(url, body) {
+      body.next = flow.getAttribute('data-next') || '/account';
+      return fetch(url, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._ok = r.ok; return d; }); });
+    }
+    function countdown(seconds) {
+      clearInterval(state.timer);
+      var left = seconds;
+      function tick() {
+        if (left <= 0) { clearInterval(state.timer); resendBtn.disabled = false; resendBtn.textContent = OT.resend; return; }
+        resendBtn.disabled = true;
+        resendBtn.textContent = (OT.resendIn || '{s}').replace('{s}', left);
+        left--;
+      }
+      tick();
+      state.timer = setInterval(tick, 1000);
+    }
+    function afterSend(d) {
+      state.phone = d.phone;
+      codeForm.querySelector('.otp-masked').textContent = d.masked;
+      var dev = codeForm.querySelector('.dev-note');
+      if (dev && d.devCode) { dev.textContent = OT.devNote + ' ' + d.devCode; dev.hidden = false; }
+      countdown(d.resendIn || 60);
+    }
+    function finish(next) {
+      show('done');
+      setTimeout(function () { window.location.href = next || '/account'; }, 900);
+    }
+
+    steps.phone.addEventListener('submit', function (e) {
+      e.preventDefault();
+      err('phone');
+      var btn = steps.phone.querySelector('button');
+      var phone = steps.phone.elements.phone.value;
+      setBusy(btn, true);
+      post('/account/otp/send', { phone: phone }).then(function (d) {
+        setBusy(btn, false);
+        if (!d._ok) { err('phone', d.error === 'phone' ? 'phone' : d.error); return; }
+        otpCtl.clear();
+        err('code');
+        afterSend(d);
+        show('code');
+      }).catch(function () { setBusy(btn, false); err('phone', 'generic'); });
+    });
+
+    function submitCode() {
+      var btn = codeForm.querySelector('button[type="submit"]');
+      if (otpCtl.value().length !== 6) { otpCtl.shake(); return; }
+      if (btn.disabled) return;
+      err('code');
+      setBusy(btn, true);
+      post('/account/otp/verify', { phone: state.phone, code: otpCtl.value() }).then(function (d) {
+        setBusy(btn, false);
+        if (!d._ok) { otpCtl.shake(); err('code', d.error); if (d.error !== 'wrong') return; setTimeout(otpCtl.clear, 350); return; }
+        otpCtl.success();
+        if (d.status === 'needName') setTimeout(function () { show('name'); }, 350);
+        else finish(d.next);
+      }).catch(function () { setBusy(btn, false); err('code', 'generic'); });
+    }
+    codeForm.addEventListener('submit', function (e) { e.preventDefault(); submitCode(); });
+
+    resendBtn.addEventListener('click', function () {
+      setBusy(resendBtn, true);
+      post('/account/otp/send', { phone: state.phone }).then(function (d) {
+        setBusy(resendBtn, false);
+        if (!d._ok) { err('code', d.error); if (d.retryIn) countdown(d.retryIn); return; }
+        err('code');
+        otpCtl.clear();
+        afterSend(d);
+      }).catch(function () { setBusy(resendBtn, false); err('code', 'generic'); });
+    });
+    codeForm.querySelector('.otp-change').addEventListener('click', function () { clearInterval(state.timer); show('phone'); });
+
+    steps.name.addEventListener('submit', function (e) {
+      e.preventDefault();
+      err('name');
+      var f = steps.name.elements;
+      var btn = steps.name.querySelector('button');
+      if (f.name.value.trim().length < 2) { err('name', 'name'); return; }
+      setBusy(btn, true);
+      post('/account/otp/complete', { name: f.name.value, city: f.city.value, address: f.address.value }).then(function (d) {
+        setBusy(btn, false);
+        if (!d._ok) { err('name', d.error === 'expired' ? 'expired' : d.error); if (d.error === 'expired') setTimeout(function () { show('phone'); }, 1200); return; }
+        finish(d.next);
+      }).catch(function () { setBusy(btn, false); err('name', 'generic'); });
+    });
+
+    show('phone');
+  }
 
   /* ---------- Cart page ---------- */
   var cartList = document.getElementById('cartList');

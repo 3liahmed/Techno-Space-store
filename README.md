@@ -13,7 +13,7 @@ An online store built with Node.js, Express and Prisma. It has an admin panel, c
   - The customer gets a button that sends the full order to WhatsApp **01558420517**.
   - Optionally, an automatic WhatsApp message reaches your phone for every order (see below).
 - **Customer accounts** (optional – guests can still order):
-  - Customers register with their mobile number and a password.
+  - Customers log in with their mobile number and a **6-digit SMS code** – no password. New customers just add their name.
   - They see their orders and status in **My account**, and the checkout form is pre-filled.
 - **Admin panel** (`/admin`):
   - Dashboard.
@@ -22,6 +22,7 @@ An online store built with Node.js, Express and Prisma. It has an admin panel, c
   - Orders: filter and change status. Cancelling returns items to stock.
   - Customers: search, see their orders, block or unblock.
   - Change your password.
+  - **2-step login:** after the password, a 6-digit code is emailed to the admin Gmail.
 - **Dark / light** mode button, plus an **English / العربية** button with full RTL. The site opens in Arabic by default.
 - **No fake content:** no fake reviews, ratings, "sold" counters or sample products. The store starts empty.
 
@@ -73,6 +74,23 @@ npm start
 - Customer accounts: http://localhost:3000/account
 
 The PC and Vercel can share the same database. If you change `prisma/schema.prisma` later, run `npm run db:push`.
+
+## 6-digit login codes
+
+**Admin code by email (Resend, free):**
+1. Sign up at resend.com **with the same Gmail** you'll use as `ADMIN_EMAIL` (no domain needed to send to yourself).
+2. Create an API key.
+3. In Vercel add `ADMIN_EMAIL` (your Gmail) and `RESEND_API_KEY` (type **Secret**), then redeploy.
+
+Until this is set, the admin logs in with the password only and the dashboard shows a warning.
+
+**Customer code by SMS (Twilio Verify, paid per code):**
+1. Create a Twilio account, upgrade it (trial accounts can only text numbers you verified), and create a **Verify Service** (code length 6).
+2. In Vercel add `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (Secret) and `TWILIO_VERIFY_SERVICE_SID`, then redeploy.
+
+Until this is set, customer login shows "not available" on the live site, but guests can still order. On your PC, codes are printed in the terminal so you can test.
+
+Limits: one code per 60 seconds, 5 codes per hour per number/email, codes expire after 10 minutes, 5 wrong tries max.
 
 ## How orders reach your phone
 

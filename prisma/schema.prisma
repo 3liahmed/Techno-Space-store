@@ -26,7 +26,8 @@ model User {
   id           Int      @id @default(autoincrement())
   name         String
   phone        String   @unique
-  passwordHash String
+  // Customers now log in with an SMS code; old accounts may still have a password hash.
+  passwordHash String?
   city         String   @default("")
   address      String   @default("")
   tokenVersion Int      @default(0)
@@ -104,4 +105,20 @@ model OrderItem {
   nameAr     String
   priceCents Int
   quantity   Int
+}
+
+// One row per SMS code sent (customers and admin). Used for expiry, wrong-attempt
+// limits and "wait 60 s before resending" – stored in the database so the limits
+// work on Vercel too, where every request may run on a different server.
+model OtpCode {
+  id        Int       @id @default(autoincrement())
+  phone     String
+  purpose   String    // "user" or "admin"
+  codeHash  String?   // only when the code is generated here (local testing); Twilio keeps its own
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([phone, purpose, createdAt])
 }

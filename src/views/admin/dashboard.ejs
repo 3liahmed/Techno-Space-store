@@ -1,5 +1,8 @@
 <%- include('../partials/admin-head', { title: 'Dashboard' }) %>
 <h1>Dashboard</h1>
+<% if (twoStepOff) { %>
+  <p class="form-error">2-step login is OFF: admin login uses the password only. Add <code>RESEND_API_KEY</code> and <code>ADMIN_EMAIL</code> in Vercel → Settings → Environment Variables, then redeploy.</p>
+<% } %>
 <div class="stats">
   <a class="card stat" href="/admin/orders?status=NEW"><span>New orders</span><strong><%= stats.newOrders %></strong></a>
   <a class="card stat" href="/admin/orders"><span>All orders</span><strong><%= stats.totalOrders %></strong></a>

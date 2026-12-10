@@ -58,6 +58,20 @@ const config = {
     { key: 'tiktok', label: 'TikTok', url: env.SOCIAL_TIKTOK },
     { key: 'youtube', label: 'YouTube', url: env.SOCIAL_YOUTUBE },
   ].filter((s) => s.url && /^https:\/\//.test(s.url)),
+  // SMS login codes (Twilio Verify). Without these, codes are printed in the terminal
+  // on your PC (development only); on the live site SMS login is switched off.
+  sms: {
+    provider: (env.SMS_PROVIDER || 'twilio_verify').toLowerCase(),
+    twilioSid: env.TWILIO_ACCOUNT_SID || '',
+    twilioToken: env.TWILIO_AUTH_TOKEN || '',
+    twilioVerifySid: env.TWILIO_VERIFY_SERVICE_SID || '',
+  },
+  // Admin 2-step login: a 6-digit code emailed to this address (via Resend – free).
+  adminEmail: (env.ADMIN_EMAIL || '').trim().toLowerCase(),
+  email: {
+    resendKey: env.RESEND_API_KEY || '',
+    from: env.EMAIL_FROM || 'Techno Space <onboarding@resend.dev>',
+  },
   notify: {
     provider: (env.NOTIFY_PROVIDER || 'none').toLowerCase(),
     callmebotKey: env.CALLMEBOT_API_KEY || '',
@@ -68,6 +82,14 @@ const config = {
 
 
 // HTTPS is mandatory in production.
+config.sms.twilioReady = Boolean(config.sms.twilioSid && config.sms.twilioToken && config.sms.twilioVerifySid);
+// Codes printed to the terminal: only on your PC, never on the live site.
+config.sms.consoleMode = !config.sms.twilioReady && !isProd;
+config.sms.available = config.sms.twilioReady || config.sms.consoleMode;
+config.email.ready = Boolean(config.email.resendKey && config.adminEmail);
+// Admin email codes: on when Resend + ADMIN_EMAIL are set, or printed in the terminal on your PC.
+config.email.available = config.email.ready || !isProd;
+
 if (onVercel && !config.blobEnabled) {
   console.warn('⚠ BLOB_READ_WRITE_TOKEN is not set – product pictures cannot be uploaded on Vercel. Add Vercel Blob storage to the project.');
 }
