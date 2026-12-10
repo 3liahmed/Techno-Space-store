@@ -5,7 +5,7 @@
   "description": "Techno Space – phone accessories store (Node.js + Express + Prisma)",
   "main": "src/server.js",
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   },
   "scripts": {
     "init": "node scripts/init-env.js",
