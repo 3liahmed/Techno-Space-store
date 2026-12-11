@@ -1,0 +1,47 @@
+<%- include('../partials/admin-head', { title: 'Visitors' }) %>
+<h1>Visitors</h1>
+<p class="muted small">Real visits only: bots, link previews and the admin panel are not counted. Each browser counts once per day. Times are Cairo time.</p>
+
+<div class="stats">
+  <div class="card stat stat-accent"><span>Visitors today</span><strong><%= cards.today %></strong><small class="muted"><%= cards.todayViews %> page views</small></div>
+  <div class="card stat"><span>Last 7 days</span><strong><%= cards.week %></strong><small class="muted">visitors</small></div>
+  <div class="card stat"><span>Last 30 days</span><strong><%= cards.month %></strong><small class="muted"><%= cards.monthViews %> page views</small></div>
+  <div class="card stat"><span>Orders (30 days)</span><strong><%= cards.monthOrders %></strong><small class="muted">not counting cancelled</small></div>
+  <div class="card stat"><span>All time</span><strong><%= cards.allVisitors %></strong><small class="muted"><%= cards.allViews %> page views</small></div>
+</div>
+
+<section class="card pad">
+  <div class="row-between">
+    <h2>Last 14 days</h2>
+    <div class="legend small"><span class="dot-v"></span> Visitors <span class="dot-o"></span> Orders</div>
+  </div>
+  <div class="bars" role="img" aria-label="Visitors and orders per day for the last 14 days">
+    <% chart.forEach(function (c, i) { %>
+      <div class="bar-col" title="<%= c.day %>: <%= c.visitors %> visitors, <%= c.views %> views, <%= c.orders %> orders">
+        <span class="bar-num"><%= c.visitors %></span>
+        <div class="bar-track">
+          <div class="bar" data-h="<%= Math.round(c.visitors / maxVisitors * 100) %>" data-d="<%= i * 40 %>"></div>
+          <% if (c.orders) { %><span class="bar-orders"><%= c.orders %></span><% } %>
+        </div>
+        <span class="bar-day"><%= c.day.slice(8) %>/<%= c.day.slice(5, 7) %></span>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<section class="card pad mt">
+  <h2>Most viewed pages (30 days)</h2>
+  <% if (!topPages.length) { %>
+    <p class="muted">No visits recorded yet. Numbers appear as soon as people open the store.</p>
+  <% } else { %>
+    <table class="table">
+      <thead><tr><th>Page</th><th>Views</th></tr></thead>
+      <tbody>
+      <% topPages.forEach(function (p) { %>
+        <tr><td><a href="<%= p.path %>" target="_blank" rel="noopener"><%= p.label %></a> <span class="muted small" dir="ltr"><%= p.path %></span></td><td><%= p.views %></td></tr>
+      <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+<%- include('../partials/admin-foot') %>

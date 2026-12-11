@@ -122,3 +122,27 @@ model OtpCode {
 
   @@index([phone, purpose, createdAt])
 }
+
+// ───── Visitor stats (shown in Admin → Visitors) ─────
+// No personal data: each browser gets a random id in a cookie, used only to
+// count unique visitors per day. Days are in Cairo time (YYYY-MM-DD).
+model DailyStat {
+  day      String @id
+  views    Int    @default(0)
+  visitors Int    @default(0)
+}
+
+model DailyVisitor {
+  day       String
+  visitorId String
+
+  @@id([day, visitorId])
+}
+
+model PageStat {
+  day   String
+  path  String
+  views Int    @default(0)
+
+  @@id([day, path])
+}

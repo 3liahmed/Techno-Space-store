@@ -53,10 +53,10 @@ const config = {
     whatsapp: (env.STORE_WHATSAPP || '201558420517').replace(/\D/g, ''),
   },
   socials: [
-    { key: 'instagram', label: 'Instagram', url: env.SOCIAL_INSTAGRAM },
-    { key: 'facebook', label: 'Facebook', url: env.SOCIAL_FACEBOOK },
-    { key: 'tiktok', label: 'TikTok', url: env.SOCIAL_TIKTOK },
-    { key: 'youtube', label: 'YouTube', url: env.SOCIAL_YOUTUBE },
+    { key: 'instagram', label: 'Instagram', url: env.SOCIAL_INSTAGRAM || 'https://www.instagram.com/spacetechno' },
+    { key: 'facebook', label: 'Facebook', url: env.SOCIAL_FACEBOOK || 'https://www.facebook.com/share/1BQ2SSnfof/' },
+    { key: 'tiktok', label: 'TikTok', url: env.SOCIAL_TIKTOK || 'https://www.tiktok.com/@techno.space28' },
+    { key: 'youtube', label: 'YouTube', url: env.SOCIAL_YOUTUBE || 'https://www.youtube.com/@TechnoSpace-k3h' },
   ].filter((s) => s.url && /^https:\/\//.test(s.url)),
   // SMS login codes (Twilio Verify). Without these, codes are printed in the terminal
   // on your PC (development only); on the live site SMS login is switched off.

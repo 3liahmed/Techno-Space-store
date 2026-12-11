@@ -36,6 +36,7 @@ app.use(
 );
 app.use(locals);
 app.use(loadUser);
+app.use(require('./services/stats').trackVisits);
 
 app.use('/api', require('./routes/api'));
 app.use('/admin', require('./routes/admin'));

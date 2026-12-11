@@ -109,5 +109,10 @@
   "otp.err.tooMany": "Too many wrong tries. Ask for a new code.",
   "otp.err.blocked": "This account is blocked. Contact the store on WhatsApp.",
   "admin2fa.title": "Enter the SMS code",
-  "admin2fa.sub": "We sent a 6-digit code to the admin phone"
+  "admin2fa.sub": "We sent a 6-digit code to the admin phone",
+  "welcome.title": "Welcome to Techno Space 👋",
+  "welcome.sub": "Log in to track your orders and checkout faster, or continue as a guest.",
+  "welcome.login": "Log in",
+  "welcome.register": "Create account",
+  "welcome.guest": "Continue as guest"
 }

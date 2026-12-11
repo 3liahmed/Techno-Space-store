@@ -21,6 +21,33 @@
     });
   }
 
+  /* ---------- Welcome window: log in or continue as guest ----------
+     Shown once to visitors who are not logged in. "Continue as guest" is remembered
+     in this browser for 30 days, so it doesn't keep popping up. */
+  var welcome = document.getElementById('welcomeDialog');
+  if (welcome && typeof welcome.showModal === 'function') {
+    var KEY = 'ts_welcome_dismissed';
+    var dismissed = 0;
+    try { dismissed = parseInt(localStorage.getItem(KEY), 10) || 0; } catch (e) { dismissed = Date.now(); }
+    if (Date.now() - dismissed > 30 * 24 * 60 * 60 * 1000) {
+      var closeWelcome = function () {
+        try { localStorage.setItem(KEY, String(Date.now())); } catch (e) { /* ignore */ }
+        welcome.classList.add('closing');
+        setTimeout(function () { welcome.classList.remove('closing'); welcome.close(); }, 220);
+      };
+      welcome.querySelector('[data-welcome-guest]').addEventListener('click', closeWelcome);
+      welcome.addEventListener('cancel', function (e) { e.preventDefault(); closeWelcome(); }); // Esc key
+      welcome.addEventListener('click', function (e) { if (e.target === welcome) closeWelcome(); }); // click outside
+      setTimeout(function () { welcome.showModal(); }, 500);
+    }
+  }
+
+  /* ---------- Admin visitors chart: grow the bars ---------- */
+  document.querySelectorAll('.bar[data-h]').forEach(function (bar) {
+    bar.style.setProperty('--h', (parseInt(bar.getAttribute('data-h'), 10) || 0) + '%');
+    bar.style.setProperty('--d', (parseInt(bar.getAttribute('data-d'), 10) || 0) + 'ms');
+  });
+
   /* ---------- Confirm dialogs for delete forms ---------- */
   document.querySelectorAll('form.confirm-form').forEach(function (f) {
     f.addEventListener('submit', function (e) {

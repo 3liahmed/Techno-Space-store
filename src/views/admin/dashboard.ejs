@@ -4,6 +4,7 @@
   <p class="form-error">2-step login is OFF: admin login uses the password only. Add <code>RESEND_API_KEY</code> and <code>ADMIN_EMAIL</code> in Vercel → Settings → Environment Variables, then redeploy.</p>
 <% } %>
 <div class="stats">
+  <a class="card stat stat-accent" href="/admin/stats"><span>Visitors today</span><strong><%= stats.visitorsToday %></strong><small class="muted"><%= stats.viewsToday %> page views</small></a>
   <a class="card stat" href="/admin/orders?status=NEW"><span>New orders</span><strong><%= stats.newOrders %></strong></a>
   <a class="card stat" href="/admin/orders"><span>All orders</span><strong><%= stats.totalOrders %></strong></a>
   <a class="card stat" href="/admin/products"><span>Products (visible / total)</span><strong><%= stats.activeProducts %> / <%= stats.products %></strong></a>

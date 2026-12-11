@@ -192,7 +192,7 @@ router.use(requireAdmin);
 /* ───────────── Dashboard ───────────── */
 router.get('/', async (req, res, next) => {
   try {
-    const [products, activeProducts, lowStock, newOrders, totalOrders, revenue, recent, customers] = await Promise.all([
+    const [products, activeProducts, lowStock, newOrders, totalOrders, revenue, recent, customers, todayStat] = await Promise.all([
       prisma.product.count(),
       prisma.product.count({ where: { isActive: true } }),
       prisma.product.count({ where: { isActive: true, stock: { lte: 3 } } }),
@@ -201,6 +201,7 @@ router.get('/', async (req, res, next) => {
       prisma.order.aggregate({ _sum: { totalCents: true }, where: { status: 'DELIVERED' } }),
       prisma.order.findMany({ orderBy: { createdAt: 'desc' }, take: 8 }),
       prisma.user.count(),
+      prisma.dailyStat.findUnique({ where: { day: require('../services/stats').cairoDay() } }),
     ]);
     res.render('admin/dashboard', {
       stats: {
@@ -211,6 +212,8 @@ router.get('/', async (req, res, next) => {
         totalOrders,
         deliveredRevenue: revenue._sum.totalCents || 0,
         customers,
+        visitorsToday: (todayStat && todayStat.visitors) || 0,
+        viewsToday: (todayStat && todayStat.views) || 0,
       },
       twoStepOff: config.adminTwoStep && config.isProd && !config.email.ready,
       recent,
@@ -462,6 +465,82 @@ router.post('/orders/:id/status', verifyCsrf, async (req, res, next) => {
       }
     });
     res.redirect(`/admin/orders/${id}?m=saved`);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/* ───────────── Visitors (stats) ───────────── */
+const { cairoDay } = require('../services/stats');
+
+function lastDays(n) {
+  const days = [];
+  for (let i = n - 1; i >= 0; i--) days.push(cairoDay(new Date(Date.now() - i * 86400000)));
+  return days;
+}
+
+router.get('/stats', async (req, res, next) => {
+  try {
+    const days30 = lastDays(30);
+    const days14 = days30.slice(-14);
+    const today = days30[days30.length - 1];
+    const from30 = days30[0];
+
+    const [daily, allTime, topPages, recentOrders] = await Promise.all([
+      prisma.dailyStat.findMany({ where: { day: { gte: from30 } } }),
+      prisma.dailyStat.aggregate({ _sum: { views: true, visitors: true } }),
+      prisma.pageStat.groupBy({
+        by: ['path'],
+        where: { day: { gte: from30 } },
+        _sum: { views: true },
+        orderBy: { _sum: { views: 'desc' } },
+        take: 10,
+      }),
+      prisma.order.findMany({
+        where: { createdAt: { gte: new Date(Date.now() - 31 * 86400000) } },
+        select: { createdAt: true, status: true },
+      }),
+    ]);
+
+    const byDay = Object.fromEntries(daily.map((d) => [d.day, d]));
+    const ordersByDay = {};
+    for (const o of recentOrders) {
+      if (o.status === 'CANCELLED') continue;
+      const d = cairoDay(o.createdAt);
+      ordersByDay[d] = (ordersByDay[d] || 0) + 1;
+    }
+    const sum = (days, key) => days.reduce((s, d) => s + ((byDay[d] && byDay[d][key]) || 0), 0);
+    const chart = days14.map((d) => ({
+      day: d,
+      visitors: (byDay[d] && byDay[d].visitors) || 0,
+      views: (byDay[d] && byDay[d].views) || 0,
+      orders: ordersByDay[d] || 0,
+    }));
+
+    // Product names for "/product/12" paths.
+    const ids = topPages.map((p) => (p.path.match(/^\/product\/(\d+)$/) || [])[1]).filter(Boolean).map(Number);
+    const products = ids.length ? await prisma.product.findMany({ where: { id: { in: ids } }, select: { id: true, nameEn: true } }) : [];
+    const names = Object.fromEntries(products.map((p) => [`/product/${p.id}`, p.nameEn]));
+    const label = (path) => names[path] || { '/': 'Home page', '/cart': 'Cart', '/account': 'My account', '/account/login': 'Customer login', '/account/register': 'Create account' }[path] || path;
+
+    // Keep the database small: unique-visitor ids older than 60 days are no longer needed.
+    prisma.dailyVisitor.deleteMany({ where: { day: { lt: lastDays(60)[0] } } }).catch(() => {});
+
+    res.render('admin/stats', {
+      cards: {
+        today: (byDay[today] && byDay[today].visitors) || 0,
+        todayViews: (byDay[today] && byDay[today].views) || 0,
+        week: sum(days30.slice(-7), 'visitors'),
+        month: sum(days30, 'visitors'),
+        monthViews: sum(days30, 'views'),
+        allVisitors: allTime._sum.visitors || 0,
+        allViews: allTime._sum.views || 0,
+        monthOrders: Object.values(ordersByDay).reduce((a, b) => a + b, 0),
+      },
+      chart,
+      maxVisitors: Math.max(1, ...chart.map((c) => c.visitors)),
+      topPages: topPages.map((p) => ({ path: p.path, label: label(p.path), views: p._sum.views || 0 })),
+    });
   } catch (err) {
     next(err);
   }

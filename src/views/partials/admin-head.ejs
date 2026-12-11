@@ -29,6 +29,7 @@
   <% if (typeof admin !== 'undefined' && admin) { %>
   <nav class="container admin-nav">
     <a href="/admin" class="<%= currentPath === '/admin' || currentPath === '/admin/' ? 'active' : '' %>">Dashboard</a>
+    <a href="/admin/stats" class="<%= currentPath.startsWith('/admin/stats') ? 'active' : '' %>">Visitors</a>
     <a href="/admin/orders" class="<%= currentPath.startsWith('/admin/orders') ? 'active' : '' %>">Orders</a>
     <a href="/admin/products" class="<%= currentPath.startsWith('/admin/products') ? 'active' : '' %>">Products</a>
     <a href="/admin/customers" class="<%= currentPath.startsWith('/admin/customers') ? 'active' : '' %>">Customers</a>
