@@ -1,23 +1,46 @@
-<%- include('../partials/admin-head', { title: 'Settings' }) %>
-<h1>Settings</h1>
+<%- include('../partials/admin-head', { title: t('a.s.title') }) %>
+<h1><%= t('a.s.title') %></h1>
 
 <section class="card pad narrow-form">
-  <h2>Change password</h2>
+  <h2><%= t('a.s.changePw') %></h2>
   <form method="post" action="/admin/settings/password">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label><span>Current password</span><input type="password" name="current" required autocomplete="current-password"></label>
-    <label><span>New password (min 10 characters)</span><input type="password" name="newPassword" required minlength="10" autocomplete="new-password"></label>
-    <label><span>Confirm new password</span><input type="password" name="confirm" required minlength="10" autocomplete="new-password"></label>
-    <button class="btn btn-primary" type="submit">Change password</button>
+    <label><span><%= t('a.s.current') %></span><input type="password" name="current" required autocomplete="current-password"></label>
+    <label><span><%= t('a.s.new') %></span><input type="password" name="newPassword" required minlength="10" autocomplete="new-password"></label>
+    <label><span><%= t('a.s.confirm') %></span><input type="password" name="confirm" required minlength="10" autocomplete="new-password"></label>
+    <button class="btn btn-primary" type="submit"><%= t('a.s.changePw') %></button>
   </form>
 </section>
 
 <section class="card pad narrow-form">
-  <h2>Store info</h2>
-  <p class="muted">Store name, WhatsApp number, social links and API keys are kept in the private <code>.env</code> file on the server – they are never shown in the browser. Edit <code>.env</code> and restart the server to change them.</p>
+  <h2><%= t('a.s.storeInfo') %></h2>
+  <p class="muted"><%= t('a.s.storeNote') %></p>
   <dl class="dl">
-    <dt>Store</dt><dd><%= store.name %></dd>
-    <dt>Orders WhatsApp</dt><dd dir="ltr">0<%= store.whatsapp.slice(2) %></dd>
+    <dt><%= t('a.s.store') %></dt><dd><%= store.name %></dd>
+    <dt><%= t('a.s.whatsapp') %></dt><dd dir="ltr">0<%= store.whatsapp.slice(2) %></dd>
   </dl>
+</section>
+<section class="card pad">
+  <h2><%= t('a.s.activity') %></h2>
+  <p class="muted small"><%= t('a.s.activityNote') %></p>
+  <% if (!logs.length) { %>
+    <p class="muted"><%= t('a.s.noActivity') %></p>
+  <% } else { %>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th><%= t('a.s.when') %></th><th><%= t('a.s.who') %></th><th><%= t('a.s.what') %></th><th>IP</th></tr></thead>
+    <tbody>
+    <% logs.forEach(function (l) { %>
+      <tr>
+        <td><%= l.createdAt.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }) %></td>
+        <td dir="ltr"><%= l.actor %></td>
+        <td><code><%= l.action %></code> <span class="muted"><%= l.detail %></span></td>
+        <td dir="ltr" class="muted small"><%= l.ip %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+  <% } %>
 </section>
 <%- include('../partials/admin-foot') %>

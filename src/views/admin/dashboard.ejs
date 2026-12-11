@@ -1,24 +1,22 @@
-<%- include('../partials/admin-head', { title: 'Dashboard' }) %>
-<h1>Dashboard</h1>
-<% if (twoStepOff) { %>
-  <p class="form-error">2-step login is OFF: admin login uses the password only. Add <code>RESEND_API_KEY</code> and <code>ADMIN_EMAIL</code> in Vercel → Settings → Environment Variables, then redeploy.</p>
-<% } %>
+<%- include('../partials/admin-head', { title: t('a.nav.dashboard') }) %>
+<h1><%= t('a.nav.dashboard') %></h1>
+<% if (twoStepOff) { %><p class="form-error"><%= t('a.dash.twoStepOff') %></p><% } %>
 <div class="stats">
-  <a class="card stat stat-accent" href="/admin/stats"><span>Visitors today</span><strong><%= stats.visitorsToday %></strong><small class="muted"><%= stats.viewsToday %> page views</small></a>
-  <a class="card stat" href="/admin/orders?status=NEW"><span>New orders</span><strong><%= stats.newOrders %></strong></a>
-  <a class="card stat" href="/admin/orders"><span>All orders</span><strong><%= stats.totalOrders %></strong></a>
-  <a class="card stat" href="/admin/products"><span>Products (visible / total)</span><strong><%= stats.activeProducts %> / <%= stats.products %></strong></a>
-  <a class="card stat" href="/admin/products"><span>Low stock (≤ 3)</span><strong><%= stats.lowStock %></strong></a>
-  <a class="card stat" href="/admin/customers"><span>Customer accounts</span><strong><%= stats.customers %></strong></a>
-  <div class="card stat"><span>Revenue from delivered orders</span><strong><%= money(stats.deliveredRevenue) %></strong></div>
+  <a class="card stat stat-accent" href="/admin/stats"><span><%= t('a.dash.visitorsToday') %></span><strong><%= stats.visitorsToday %></strong><small class="muted"><%= t('a.dash.pageViews', { n: stats.viewsToday }) %></small></a>
+  <a class="card stat" href="/admin/orders?status=NEW"><span><%= t('a.dash.newOrders') %></span><strong><%= stats.newOrders %></strong></a>
+  <a class="card stat" href="/admin/orders"><span><%= t('a.dash.allOrders') %></span><strong><%= stats.totalOrders %></strong></a>
+  <a class="card stat" href="/admin/products"><span><%= t('a.dash.products') %></span><strong><%= stats.activeProducts %> / <%= stats.products %></strong></a>
+  <a class="card stat" href="/admin/products"><span><%= t('a.dash.lowStock') %></span><strong><%= stats.lowStock %></strong></a>
+  <a class="card stat" href="/admin/customers"><span><%= t('a.dash.customers') %></span><strong><%= stats.customers %></strong></a>
+  <div class="card stat"><span><%= t('a.dash.revenue') %></span><strong><%= money(stats.deliveredRevenue) %></strong></div>
 </div>
 
 <div class="row-between">
-  <h2>Latest orders</h2>
-  <a class="btn btn-primary btn-sm" href="/admin/products/new">+ Add product</a>
+  <h2><%= t('a.dash.latest') %></h2>
+  <a class="btn btn-primary btn-sm" href="/admin/products/new"><%= t('a.dash.addProduct') %></a>
 </div>
 <% if (!recent.length) { %>
-  <p class="muted">No orders yet.</p>
+  <p class="muted"><%= t('a.dash.noOrders') %></p>
 <% } else { %>
   <%- include('orders-table', { orders: recent }) %>
 <% } %>

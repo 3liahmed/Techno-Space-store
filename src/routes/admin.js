@@ -5,6 +5,7 @@ const prisma = require('../lib/prisma');
 const { requireAdmin, verifyCsrf, issueSession, clearSession } = require('../middleware/auth');
 const { ORDER_STATUSES, parseMoney, centsToInput, clean, slugify } = require('../lib/helpers');
 const { handleUpload, saveImage, removeImage } = require('../services/images');
+const { isLimited, hit, clear, clientIp, audit } = require('../lib/throttle');
 const jwt = require('jsonwebtoken');
 const { sendCode, checkCode, maskEmail } = require('../services/otp');
 
@@ -21,17 +22,17 @@ router.use((req, res, next) => {
 
 // Short, fixed messages (we never echo user text back from the URL).
 const FLASH = {
-  saved: 'Saved.',
-  deleted: 'Deleted.',
-  pwchanged: 'Password changed. Please log in again.',
-  pwwrong: 'Current password is incorrect.',
-  pwweak: 'New password must be at least 10 characters and both fields must match.',
-  catinuse: 'Category saved.',
-  final: 'Cancelled orders cannot be changed.',
-  sent: 'A new code was sent.',
+  saved: 'a.f.saved',
+  deleted: 'a.f.deleted',
+  pwchanged: 'a.f.pwchanged',
+  pwwrong: 'a.f.pwwrong',
+  pwweak: 'a.f.pwweak',
+  catinuse: 'a.f.saved',
+  final: 'a.f.final',
+  sent: 'a.f.sent',
 };
 router.use((req, res, next) => {
-  res.locals.flash = FLASH[req.query.m] || '';
+  res.locals.flash = FLASH[req.query.m] ? res.locals.t(FLASH[req.query.m]) : '';
   next();
 });
 
@@ -59,13 +60,13 @@ router.post('/setup', setupLimiter, async (req, res, next) => {
   try {
     if ((await prisma.admin.count()) > 0) return res.redirect('/admin/login');
     const fail = (error) => res.status(400).render('admin/setup', { error, ready: Boolean(config.adminUsername) });
-    if (!config.adminUsername) return fail('ADMIN_USERNAME is not set in the hosting settings.');
+    if (!config.adminUsername) return fail(res.locals.t('a.su.err.noUser'));
     const username = String(req.body.username || '').trim();
     const password = String(req.body.password || '');
     // Same message for a wrong username as for other problems, so it can't be guessed.
-    if (username !== config.adminUsername) return fail('Username does not match the one set for this store.');
-    if (password.length < 10 || password.length > 200) return fail('Password must be at least 10 characters.');
-    if (password !== String(req.body.confirm || '')) return fail('Passwords do not match.');
+    if (username !== config.adminUsername) return fail(res.locals.t('a.su.err.user'));
+    if (password.length < 10 || password.length > 200) return fail(res.locals.t('a.su.err.pw'));
+    if (password !== String(req.body.confirm || '')) return fail(res.locals.t('a.su.err.match'));
     const admin = await prisma.admin.create({ data: { username, passwordHash: await bcrypt.hash(password, 12) } });
     issueSession(res, admin);
     res.redirect('/admin');
@@ -88,11 +89,22 @@ router.post('/login', loginLimiter, async (req, res, next) => {
   try {
     const username = clean(req.body.username, 100);
     const password = String(req.body.password || '').slice(0, 200);
+    // Lock out after repeated failures – per network address and per username (kept in the database).
+    const ipKey = `admin-login:ip:${clientIp(req)}`;
+    const userKey = `admin-login:user:${username.toLowerCase()}`;
+    if ((await isLimited(ipKey, 20, 15 * 60 * 1000)) || (await isLimited(userKey, 8, 15 * 60 * 1000))) {
+      return res.status(429).render('admin/login', { error: res.locals.t('a.l.tooMany') });
+    }
     const admin = await prisma.admin.findUnique({ where: { username } });
     const ok = await bcrypt.compare(password, admin ? admin.passwordHash : DUMMY_HASH);
     if (!admin || !ok) {
-      return res.status(401).render('admin/login', { error: 'Wrong username or password.' });
+      await Promise.all([hit(ipKey), hit(userKey)]);
+      console.warn(`[security] failed admin login for "${username.slice(0, 40)}" from ${clientIp(req)}`);
+      return res.status(401).render('admin/login', { error: res.locals.t('a.l.wrong') });
     }
+    await clear(userKey);
+    req.admin = admin;
+    await audit(req, 'login');
     // Step 2: a 6-digit code to the admin email (when email is set up).
     if (!config.email.available) {
       issueSession(res, admin);
@@ -130,15 +142,8 @@ async function getPendingAdmin(req) {
   }
 }
 
-const CODE_ERRORS = {
-  wrong: 'Wrong code. Try again.',
-  expired: 'This code has expired. Send a new one.',
-  too_many: 'Too many wrong tries. Send a new code.',
-  wait: 'Please wait a minute before sending another code.',
-  limit: 'Too many codes sent. Try again in an hour.',
-  send_failed: 'The email could not be sent. Check RESEND_API_KEY and ADMIN_EMAIL in Vercel.',
-  unavailable: 'Email codes are not set up.',
-};
+const CODE_ERRORS = ['wrong', 'expired', 'too_many', 'wait', 'limit', 'send_failed', 'unavailable'];
+const codeError = (res, key) => (CODE_ERRORS.includes(key) ? res.locals.t(`a.code.${key}`) : '');
 
 function renderVerify(res, error, status = 200) {
   res.status(status).render('admin/verify', {
@@ -151,7 +156,7 @@ function renderVerify(res, error, status = 200) {
 router.get('/verify', async (req, res, next) => {
   try {
     if (!(await getPendingAdmin(req))) return res.redirect('/admin/login');
-    renderVerify(res, CODE_ERRORS[req.query.e] || '');
+    renderVerify(res, codeError(res, req.query.e));
   } catch (err) {
     next(err);
   }
@@ -162,7 +167,7 @@ router.post('/verify', loginLimiter, async (req, res, next) => {
     const admin = await getPendingAdmin(req);
     if (!admin) return res.redirect('/admin/login');
     const result = await checkCode(adminTarget(), 'admin', req.body.code);
-    if (result !== 'ok') return renderVerify(res, CODE_ERRORS[result], 400);
+    if (result !== 'ok') return renderVerify(res, codeError(res, result), 400);
     res.clearCookie(PENDING_COOKIE, { path: '/admin' });
     issueSession(res, admin);
     res.redirect('/admin');
@@ -181,7 +186,8 @@ router.post('/verify/resend', loginLimiter, async (req, res, next) => {
   }
 });
 
-router.post('/logout', requireAdmin, verifyCsrf, (req, res) => {
+router.post('/logout', requireAdmin, verifyCsrf, async (req, res) => {
+  await audit(req, 'logout');
   clearSession(res);
   res.redirect('/admin/login');
 });
@@ -233,7 +239,7 @@ router.get('/products', async (req, res, next) => {
   }
 });
 
-function readProductForm(body) {
+function readProductForm(body, t) {
   const data = {
     nameEn: clean(body.nameEn, 120),
     nameAr: clean(body.nameAr, 120),
@@ -246,13 +252,13 @@ function readProductForm(body) {
     categoryId: body.categoryId ? parseInt(body.categoryId, 10) || null : null,
   };
   const errors = [];
-  if (!data.nameEn && !data.nameAr) errors.push('Enter a product name (English or Arabic).');
-  if (data.priceCents == null || data.priceCents <= 0) errors.push('Enter a valid price.');
-  if (body.oldPrice && data.oldPriceCents == null) errors.push('Old price is not a valid number.');
+  if (!data.nameEn && !data.nameAr) errors.push(t('a.p.err.name'));
+  if (data.priceCents == null || data.priceCents <= 0) errors.push(t('a.p.err.price'));
+  if (body.oldPrice && data.oldPriceCents == null) errors.push(t('a.p.err.oldPrice'));
   if (data.oldPriceCents != null && data.oldPriceCents <= data.priceCents) {
-    errors.push('Old price must be higher than the current price (or leave it empty).');
+    errors.push(t('a.p.err.oldPriceLow'));
   }
-  if (!Number.isInteger(data.stock) || data.stock < 0 || data.stock > 100000) errors.push('Enter a valid stock quantity.');
+  if (!Number.isInteger(data.stock) || data.stock < 0 || data.stock > 100000) errors.push(t('a.p.err.stock'));
   if (!data.nameEn) data.nameEn = data.nameAr;
   if (!data.nameAr) data.nameAr = data.nameEn;
   return { data, errors };
@@ -273,13 +279,14 @@ router.get('/products/new', async (req, res, next) => {
 
 router.post('/products', handleUpload, verifyCsrf, async (req, res, next) => {
   try {
-    const { data, errors } = readProductForm(req.body);
-    if (req.uploadError) errors.push(req.uploadError);
+    const { data, errors } = readProductForm(req.body, res.locals.t);
+    if (req.uploadError) errors.push(res.locals.t(req.uploadError));
     if (errors.length) {
       return renderProductForm(res, { ...data, price: req.body.price, oldPrice: req.body.oldPrice }, errors, 400);
     }
     if (req.file) data.imagePath = await saveImage(req.file);
-    await prisma.product.create({ data });
+    const created = await prisma.product.create({ data });
+    await audit(req, 'product.create', `#${created.id} ${created.nameEn}`);
     res.redirect('/admin/products?m=saved');
   } catch (err) {
     next(err);
@@ -301,8 +308,8 @@ router.post('/products/:id', handleUpload, verifyCsrf, async (req, res, next) =>
     const id = parseInt(req.params.id, 10) || 0;
     const existing = await prisma.product.findUnique({ where: { id } });
     if (!existing) return next();
-    const { data, errors } = readProductForm(req.body);
-    if (req.uploadError) errors.push(req.uploadError);
+    const { data, errors } = readProductForm(req.body, res.locals.t);
+    if (req.uploadError) errors.push(res.locals.t(req.uploadError));
     if (errors.length) {
       return renderProductForm(
         res,
@@ -320,6 +327,7 @@ router.post('/products/:id', handleUpload, verifyCsrf, async (req, res, next) =>
       oldImage = existing.imagePath;
     }
     await prisma.product.update({ where: { id }, data });
+    await audit(req, 'product.update', `#${id} ${data.nameEn}`);
     await removeImage(oldImage);
     res.redirect('/admin/products?m=saved');
   } catch (err) {
@@ -333,6 +341,7 @@ router.post('/products/:id/delete', verifyCsrf, async (req, res, next) => {
     const p = await prisma.product.findUnique({ where: { id } });
     if (p) {
       await prisma.product.delete({ where: { id } }); // past orders keep their name/price snapshot
+      await audit(req, 'product.delete', `#${id} ${p.nameEn}`);
       await removeImage(p.imagePath);
     }
     res.redirect('/admin/products?m=deleted');
@@ -372,6 +381,7 @@ router.post('/categories', verifyCsrf, async (req, res, next) => {
     await prisma.category.create({
       data: { nameEn: nameEn || nameAr, nameAr: nameAr || nameEn, sortOrder, slug: await uniqueSlug(nameEn || nameAr) },
     });
+    await audit(req, 'category.create', nameEn || nameAr);
     res.redirect('/admin/categories?m=saved');
   } catch (err) {
     next(err);
@@ -403,6 +413,7 @@ router.post('/categories/:id/delete', verifyCsrf, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10) || 0;
     await prisma.category.deleteMany({ where: { id } }); // products keep existing, just uncategorised
+    await audit(req, 'category.delete', `#${id}`);
     res.redirect('/admin/categories?m=deleted');
   } catch (err) {
     next(err);
@@ -464,6 +475,7 @@ router.post('/orders/:id/status', verifyCsrf, async (req, res, next) => {
         }
       }
     });
+    await audit(req, 'order.status', `#${id} ${order.status} → ${status}`);
     res.redirect(`/admin/orders/${id}?m=saved`);
   } catch (err) {
     next(err);
@@ -521,7 +533,8 @@ router.get('/stats', async (req, res, next) => {
     const ids = topPages.map((p) => (p.path.match(/^\/product\/(\d+)$/) || [])[1]).filter(Boolean).map(Number);
     const products = ids.length ? await prisma.product.findMany({ where: { id: { in: ids } }, select: { id: true, nameEn: true } }) : [];
     const names = Object.fromEntries(products.map((p) => [`/product/${p.id}`, p.nameEn]));
-    const label = (path) => names[path] || { '/': 'Home page', '/cart': 'Cart', '/account': 'My account', '/account/login': 'Customer login', '/account/register': 'Create account' }[path] || path;
+    const t = res.locals.t;
+    const label = (path) => names[path] || { '/': t('a.st.home'), '/cart': t('a.st.cart'), '/account': t('a.st.account'), '/account/login': t('a.st.login'), '/account/register': t('a.st.register') }[path] || path;
 
     // Keep the database small: unique-visitor ids older than 60 days are no longer needed.
     prisma.dailyVisitor.deleteMany({ where: { day: { lt: lastDays(60)[0] } } }).catch(() => {});
@@ -569,6 +582,7 @@ router.post('/customers/:id/block', verifyCsrf, async (req, res, next) => {
     if (u) {
       // Blocking also logs the customer out everywhere.
       await prisma.user.update({ where: { id }, data: { isBlocked: !u.isBlocked, tokenVersion: { increment: 1 } } });
+      await audit(req, u.isBlocked ? 'customer.unblock' : 'customer.block', `#${id} ${u.phone}`);
     }
     res.redirect('/admin/customers?m=saved');
   } catch (err) {
@@ -577,7 +591,14 @@ router.post('/customers/:id/block', verifyCsrf, async (req, res, next) => {
 });
 
 /* ───────────── Settings: change password ───────────── */
-router.get('/settings', (req, res) => res.render('admin/settings'));
+router.get('/settings', async (req, res, next) => {
+  try {
+    const logs = await prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 40 });
+    res.render('admin/settings', { logs });
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.post('/settings/password', verifyCsrf, async (req, res, next) => {
   try {
@@ -590,6 +611,7 @@ router.post('/settings/password', verifyCsrf, async (req, res, next) => {
       where: { id: req.admin.id },
       data: { passwordHash: await bcrypt.hash(next1, 12), tokenVersion: { increment: 1 } },
     });
+    await audit(req, 'password.change');
     clearSession(res);
     res.redirect('/admin/login?m=pwchanged');
   } catch (err) {

@@ -11,6 +11,8 @@ const {
   verifyUserCsrf,
 } = require('../middleware/userAuth');
 
+const { isLimited, hit, clear, clientIp } = require('../lib/throttle');
+
 const router = express.Router();
 
 router.use((req, res, next) => {
@@ -34,6 +36,10 @@ router.get('/register', (req, res) => {
 
 router.post('/register', authLimiter, async (req, res, next) => {
   try {
+    const regKey = `register:ip:${clientIp(req)}`;
+    if (await isLimited(regKey, 10, 60 * 60 * 1000)) {
+      return res.status(429).render('account/register', { errors: [res.locals.t('acc.err.tooMany')], values: {}, next: nextPath(req) });
+    }
     const values = {
       name: clean(req.body.name, 80),
       phone: clean(req.body.phone, 20),
@@ -53,6 +59,7 @@ router.post('/register', authLimiter, async (req, res, next) => {
     if (errors.length) {
       return res.status(400).render('account/register', { errors, values, next: nextPath(req) });
     }
+    await hit(regKey);
     const user = await prisma.user.create({
       data: { name: values.name, phone, city: values.city, address: values.address, passwordHash: await bcrypt.hash(password, 12) },
     });
@@ -73,16 +80,23 @@ router.post('/login', authLimiter, async (req, res, next) => {
   try {
     const phone = normalizeEgPhone(req.body.phone);
     const password = String(req.body.password || '').slice(0, 200);
+    const ipKey = `user-login:ip:${clientIp(req)}`;
+    const phoneKey = `user-login:phone:${phone || 'invalid'}`;
+    if ((await isLimited(ipKey, 30, 15 * 60 * 1000)) || (await isLimited(phoneKey, 10, 15 * 60 * 1000))) {
+      return res.status(429).render('account/login', { error: res.locals.t('acc.err.tooMany'), phone: clean(req.body.phone, 20), next: nextPath(req) });
+    }
     const user = phone ? await prisma.user.findUnique({ where: { phone } }) : null;
     // Accounts made while SMS login was on may have no password yet.
     const ok = await bcrypt.compare(password, (user && user.passwordHash) || DUMMY_HASH);
     if (!user || !ok || user.isBlocked) {
+      await Promise.all([hit(ipKey), hit(phoneKey)]);
       return res.status(401).render('account/login', {
         error: res.locals.t('acc.err.login'),
         phone: clean(req.body.phone, 20),
         next: nextPath(req),
       });
     }
+    await clear(phoneKey);
     issueUserSession(res, user);
     res.redirect(nextPath(req));
   } catch (err) {

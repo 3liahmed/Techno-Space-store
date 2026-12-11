@@ -1,16 +1,16 @@
-<%- include('../partials/admin-head', { title: 'Customers' }) %>
-<h1>Customers</h1>
+<%- include('../partials/admin-head', { title: t('a.cu.title') }) %>
+<h1><%= t('a.cu.title') %></h1>
 <form class="search" method="get" action="/admin/customers">
-  <input type="search" name="q" value="<%= q %>" placeholder="Search by name or mobile…" maxlength="60">
-  <button class="btn btn-primary" type="submit">Search</button>
+  <input type="search" name="q" value="<%= q %>" placeholder="<%= t('a.cu.search') %>" maxlength="60">
+  <button class="btn btn-primary" type="submit"><%= t('a.search') %></button>
 </form>
-<p class="muted small mt">Customers who created an account on the site. Guests who ordered without an account appear only in Orders.</p>
+<p class="muted small mt"><%= t('a.cu.note') %></p>
 <% if (!customers.length) { %>
-  <p class="muted">No customer accounts<%= q ? ' match your search' : ' yet' %>.</p>
+  <p class="muted"><%= q ? t('a.cu.noMatch') : t('a.cu.none') %></p>
 <% } else { %>
 <div class="table-wrap card">
 <table class="table">
-  <thead><tr><th>Name</th><th>Mobile</th><th>City</th><th>Orders</th><th>Joined</th><th>Status</th><th></th></tr></thead>
+  <thead><tr><th><%= t('a.o.name') %></th><th><%= t('a.cu.mobile') %></th><th><%= t('a.o.city') %></th><th><%= t('a.cu.orders') %></th><th><%= t('a.cu.joined') %></th><th><%= t('a.o.status') %></th><th></th></tr></thead>
   <tbody>
   <% customers.forEach(function (c) { %>
     <tr>
@@ -18,13 +18,13 @@
       <td dir="ltr"><a href="https://wa.me/2<%= c.phone %>" target="_blank" rel="noopener noreferrer"><%= c.phone %></a></td>
       <td><%= c.city || '—' %></td>
       <td><a href="/admin/orders?customer=<%= c.id %>"><%= c._count.orders %></a></td>
-      <td><%= c.createdAt.toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo' }) %></td>
-      <td><%= c.isBlocked ? 'Blocked' : 'Active' %></td>
+      <td><%= c.createdAt.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' }) %></td>
+      <td><%= c.isBlocked ? t('a.cu.blocked') : t('a.cu.active') %></td>
       <td class="actions">
         <form method="post" action="/admin/customers/<%= c.id %>/block" class="inline confirm-form"
-              data-confirm="<%= c.isBlocked ? 'Unblock this customer?' : 'Block this customer? They will be logged out and cannot log in.' %>">
+              data-confirm="<%= c.isBlocked ? t('a.cu.confirmUnblock') : t('a.cu.confirmBlock') %>">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button class="btn btn-sm <%= c.isBlocked ? 'btn-ghost' : 'btn-danger' %>" type="submit"><%= c.isBlocked ? 'Unblock' : 'Block' %></button>
+          <button class="btn btn-sm <%= c.isBlocked ? 'btn-ghost' : 'btn-danger' %>" type="submit"><%= c.isBlocked ? t('a.cu.unblock') : t('a.cu.block') %></button>
         </form>
       </td>
     </tr>

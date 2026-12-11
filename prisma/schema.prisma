@@ -146,3 +146,26 @@ model PageStat {
 
   @@id([day, path])
 }
+
+// ───── Security ─────
+// Attempt counters (logins, orders) kept in the database, so limits hold on
+// Vercel where each request may run on a different server.
+model RateEvent {
+  id        Int      @id @default(autoincrement())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}
+
+// Who did what in the admin panel (shown in Admin → Settings).
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  actor     String
+  action    String
+  detail    String   @default("")
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

@@ -4,6 +4,8 @@ const prisma = require('../lib/prisma');
 const { clean, normalizeEgPhone, localized } = require('../lib/helpers');
 const { notifyOwner, whatsappLink } = require('../services/notify');
 
+const { isLimited, hit, clientIp } = require('../lib/throttle');
+
 const router = express.Router();
 
 const orderLimiter = rateLimit({
@@ -71,6 +73,13 @@ router.post('/orders', orderLimiter, async (req, res, next) => {
   if (!qtyById.size) errors.items = true;
   if (Object.keys(errors).length) return res.status(400).json({ error: 'validation', fields: errors });
 
+  // Spam protection kept in the database: max 10 orders per hour per network, 5 per phone number.
+  const ipKey = `order:ip:${clientIp(req)}`;
+  const phoneKey = `order:phone:${phone}`;
+  if ((await isLimited(ipKey, 10, 60 * 60 * 1000)) || (await isLimited(phoneKey, 5, 60 * 60 * 1000))) {
+    return res.status(429).json({ error: 'Too many orders. Please try again later or contact us on WhatsApp.' });
+  }
+
   try {
     const order = await prisma.$transaction(async (tx) => {
       const products = await tx.product.findMany({
@@ -102,6 +111,8 @@ router.post('/orders', orderLimiter, async (req, res, next) => {
         include: { items: true },
       });
     });
+
+    await Promise.all([hit(ipKey), hit(phoneKey)]);
 
     // Fire-and-forget notification to the owner's phone.
     notifyOwner(order).then((ok) => {

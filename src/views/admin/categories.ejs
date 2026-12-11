@@ -1,31 +1,31 @@
-<%- include('../partials/admin-head', { title: 'Categories' }) %>
-<h1>Categories</h1>
+<%- include('../partials/admin-head', { title: t('a.c.title') }) %>
+<h1><%= t('a.c.title') %></h1>
 
 <form class="card pad form-row" method="post" action="/admin/categories">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <label><span>Name (English)</span><input name="nameEn" maxlength="60" placeholder="Chargers"></label>
-  <label dir="rtl"><span>الاسم (عربي)</span><input name="nameAr" maxlength="60" placeholder="شواحن"></label>
-  <label class="w-sm"><span>Order</span><input name="sortOrder" type="number" value="0"></label>
-  <button class="btn btn-primary" type="submit">+ Add</button>
+  <label><span><%= t('a.c.nameEn') %></span><input name="nameEn" maxlength="60" placeholder="Chargers" dir="ltr"></label>
+  <label><span><%= t('a.c.nameAr') %></span><input name="nameAr" maxlength="60" placeholder="شواحن" dir="rtl"></label>
+  <label class="w-sm"><span><%= t('a.order') %></span><input name="sortOrder" type="number" value="0"></label>
+  <button class="btn btn-primary" type="submit"><%= t('a.add') %></button>
 </form>
 
 <% if (!categories.length) { %>
-  <p class="muted">No categories yet.</p>
+  <p class="muted"><%= t('a.c.none') %></p>
 <% } else { %>
 <div class="stack">
   <% categories.forEach(function (c) { %>
   <div class="card pad form-row">
     <form class="form-row grow" method="post" action="/admin/categories/<%= c.id %>">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <label><span>English</span><input name="nameEn" maxlength="60" value="<%= c.nameEn %>"></label>
-      <label dir="rtl"><span>عربي</span><input name="nameAr" maxlength="60" value="<%= c.nameAr %>"></label>
-      <label class="w-sm"><span>Order</span><input name="sortOrder" type="number" value="<%= c.sortOrder %>"></label>
-      <span class="muted small"><%= c._count.products %> products</span>
-      <button class="btn btn-ghost btn-sm" type="submit">Save</button>
+      <label><span><%= t('a.c.en') %></span><input name="nameEn" maxlength="60" value="<%= c.nameEn %>" dir="ltr"></label>
+      <label><span><%= t('a.c.ar') %></span><input name="nameAr" maxlength="60" value="<%= c.nameAr %>" dir="rtl"></label>
+      <label class="w-sm"><span><%= t('a.order') %></span><input name="sortOrder" type="number" value="<%= c.sortOrder %>"></label>
+      <span class="muted small"><%= t('a.c.products', { n: c._count.products }) %></span>
+      <button class="btn btn-ghost btn-sm" type="submit"><%= t('a.save') %></button>
     </form>
-    <form method="post" action="/admin/categories/<%= c.id %>/delete" class="inline confirm-form" data-confirm="Delete this category? Its products stay, without a category.">
+    <form method="post" action="/admin/categories/<%= c.id %>/delete" class="inline confirm-form" data-confirm="<%= t('a.c.confirmDelete') %>">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+      <button class="btn btn-danger btn-sm" type="submit"><%= t('a.delete') %></button>
     </form>
   </div>
   <% }) %>

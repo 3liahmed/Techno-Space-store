@@ -1,13 +1,13 @@
-<%- include('../partials/admin-head', { title: 'Orders' }) %>
-<h1>Orders<% if (customer) { %> – <%= customer.name %> <a class="small" href="/admin/orders">(show all)</a><% } %></h1>
+<%- include('../partials/admin-head', { title: t('a.o.title') }) %>
+<h1><%= t('a.o.title') %><% if (customer) { %> – <%= customer.name %> <a class="small" href="/admin/orders"><%= t('a.o.showAll') %></a><% } %></h1>
 <nav class="chips">
-  <a class="chip <%= !status ? 'active' : '' %>" href="/admin/orders">All</a>
+  <a class="chip <%= !status ? 'active' : '' %>" href="/admin/orders"><%= t('a.o.all') %></a>
   <% ORDER_STATUSES.forEach(function (s) { %>
-    <a class="chip <%= status === s ? 'active' : '' %>" href="/admin/orders?status=<%= s %><%= customer ? '&customer=' + customer.id : '' %>"><%= s %></a>
+    <a class="chip <%= status === s ? 'active' : '' %>" href="/admin/orders?status=<%= s %><%= customer ? '&customer=' + customer.id : '' %>"><%= t('status.' + s) %></a>
   <% }) %>
 </nav>
 <% if (!orders.length) { %>
-  <p class="muted">No orders here.</p>
+  <p class="muted"><%= t('a.o.none') %></p>
 <% } else { %>
   <%- include('orders-table', { orders }) %>
 <% } %>

@@ -1,31 +1,31 @@
-<%- include('../partials/admin-head', { title: 'Products' }) %>
+<%- include('../partials/admin-head', { title: t('a.p.title') }) %>
 <div class="row-between">
-  <h1>Products</h1>
-  <a class="btn btn-primary" href="/admin/products/new">+ Add product</a>
+  <h1><%= t('a.p.title') %></h1>
+  <a class="btn btn-primary" href="/admin/products/new"><%= t('a.p.add') %></a>
 </div>
 <% if (!products.length) { %>
   <div class="card pad center">
-    <p>No products yet. Add your first product with its picture, description and price.</p>
-    <a class="btn btn-primary" href="/admin/products/new">+ Add product</a>
+    <p><%= t('a.p.empty') %></p>
+    <a class="btn btn-primary" href="/admin/products/new"><%= t('a.p.add') %></a>
   </div>
 <% } else { %>
 <div class="table-wrap card">
 <table class="table">
-  <thead><tr><th>Picture</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Visible</th><th></th></tr></thead>
+  <thead><tr><th><%= t('a.p.picture') %></th><th><%= t('a.p.name') %></th><th><%= t('a.p.category') %></th><th><%= t('a.p.price') %></th><th><%= t('a.p.stock') %></th><th><%= t('a.p.visible') %></th><th></th></tr></thead>
   <tbody>
   <% products.forEach(function (p) { %>
     <tr>
       <td><% if (p.imagePath) { %><img class="thumb" src="<%= p.imagePath %>" alt="" width="56" height="56"><% } else { %><span class="thumb thumb-empty">—</span><% } %></td>
-      <td><strong><%= p.nameEn %></strong><br><span class="muted" dir="rtl"><%= p.nameAr %></span></td>
-      <td><%= p.category ? p.category.nameEn : '—' %></td>
+      <td><strong><%= L(p, 'name') %></strong><br><span class="muted"><%= lang === 'ar' ? p.nameEn : p.nameAr %></span></td>
+      <td><%= p.category ? L(p.category, 'name') : '—' %></td>
       <td><%= money(p.priceCents) %></td>
       <td class="<%= p.stock <= 3 ? 'warn' : '' %>"><%= p.stock %></td>
-      <td><%= p.isActive ? 'Yes' : 'Hidden' %></td>
+      <td><%= p.isActive ? t('a.yes') : t('a.hidden') %></td>
       <td class="actions">
-        <a class="btn btn-ghost btn-sm" href="/admin/products/<%= p.id %>/edit">Edit</a>
-        <form method="post" action="/admin/products/<%= p.id %>/delete" class="inline confirm-form" data-confirm="Delete this product permanently? Past orders keep their copy of the name and price.">
+        <a class="btn btn-ghost btn-sm" href="/admin/products/<%= p.id %>/edit"><%= t('a.edit') %></a>
+        <form method="post" action="/admin/products/<%= p.id %>/delete" class="inline confirm-form" data-confirm="<%= t('a.p.confirmDelete') %>">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+          <button class="btn btn-danger btn-sm" type="submit"><%= t('a.delete') %></button>
         </form>
       </td>
     </tr>

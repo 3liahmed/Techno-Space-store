@@ -16,7 +16,8 @@
     "db:seed": "node prisma/seed.js",
     "start:prod": "prisma db push --skip-generate && node prisma/seed.js --if-missing && node src/server.js",
     "postinstall": "prisma generate",
-    "vercel-build": "prisma generate && prisma db push --skip-generate && node prisma/seed.js --if-missing"
+    "vercel-build": "prisma generate && prisma db push --skip-generate && node prisma/seed.js --if-missing",
+    "ship": "git add -A && (git commit -m \"update\" || echo nothing new to commit) && git push"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

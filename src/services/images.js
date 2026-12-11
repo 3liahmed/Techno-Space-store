@@ -27,14 +27,14 @@ function isRealImage(buf) {
 function handleUpload(req, res, next) {
   upload.single('image')(req, res, (err) => {
     if (err) {
-      req.uploadError = err.code === 'LIMIT_FILE_SIZE' ? 'Image is larger than 3 MB.' : 'Image upload failed.';
+      req.uploadError = err.code === 'LIMIT_FILE_SIZE' ? 'a.img.tooBig' : 'a.img.failed';
       req.file = undefined;
     } else if (req.file && !isRealImage(req.file.buffer)) {
       req.file = undefined;
-      req.uploadError = 'File is not a valid JPG, PNG or WEBP image.';
+      req.uploadError = 'a.img.invalid';
     } else if (req.file && config.onVercel && !config.blobEnabled) {
       req.file = undefined;
-      req.uploadError = 'Picture storage is not set up yet: in Vercel open Storage → create a Blob store and connect it to this project, then redeploy.';
+      req.uploadError = 'a.img.noStorage';
     }
     next();
   });

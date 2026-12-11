@@ -1,7 +1,7 @@
 <% const isEdit = Boolean(product.id); %>
-<%- include('../partials/admin-head', { title: isEdit ? 'Edit product' : 'Add product' }) %>
-<a class="back" href="/admin/products">← Products</a>
-<h1><%= isEdit ? 'Edit product' : 'Add product' %></h1>
+<%- include('../partials/admin-head', { title: isEdit ? t('a.p.editTitle') : t('a.p.addTitle') }) %>
+<a class="back" href="/admin/products"><%= t('a.p.back') %></a>
+<h1><%= isEdit ? t('a.p.editTitle') : t('a.p.addTitle') %></h1>
 
 <% if (errors.length) { %>
   <div class="form-error"><ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul></div>
@@ -11,48 +11,48 @@
       action="<%= isEdit ? '/admin/products/' + product.id : '/admin/products' %>">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
-  <label><span>Name (English)</span>
-    <input name="nameEn" maxlength="120" value="<%= product.nameEn || '' %>" placeholder="e.g. 20W USB-C fast charger"></label>
-  <label dir="rtl"><span>الاسم (عربي)</span>
-    <input name="nameAr" maxlength="120" value="<%= product.nameAr || '' %>" placeholder="مثال: شاحن سريع 20 وات USB-C"></label>
+  <label><span><%= t('a.p.nameEn') %></span>
+    <input name="nameEn" maxlength="120" value="<%= product.nameEn || '' %>" placeholder="e.g. 20W USB-C fast charger" dir="ltr"></label>
+  <label><span><%= t('a.p.nameAr') %></span>
+    <input name="nameAr" maxlength="120" value="<%= product.nameAr || '' %>" placeholder="مثال: شاحن سريع 20 وات USB-C" dir="rtl"></label>
 
-  <label class="span-2"><span>Description (English)</span>
-    <textarea name="descriptionEn" rows="5" maxlength="3000"><%= product.descriptionEn || '' %></textarea></label>
-  <label class="span-2" dir="rtl"><span>الوصف (عربي)</span>
-    <textarea name="descriptionAr" rows="5" maxlength="3000"><%= product.descriptionAr || '' %></textarea></label>
+  <label class="span-2"><span><%= t('a.p.descEn') %></span>
+    <textarea name="descriptionEn" rows="5" maxlength="3000" dir="ltr"><%= product.descriptionEn || '' %></textarea></label>
+  <label class="span-2"><span><%= t('a.p.descAr') %></span>
+    <textarea name="descriptionAr" rows="5" maxlength="3000" dir="rtl"><%= product.descriptionAr || '' %></textarea></label>
 
-  <label><span>Price (EGP)</span>
-    <input name="price" required inputmode="decimal" value="<%= product.price !== undefined ? product.price : centsToInput(product.priceCents) %>" placeholder="250"></label>
-  <label><span>Old price (EGP) – optional, only if it was really sold at this price before</span>
-    <input name="oldPrice" inputmode="decimal" value="<%= product.oldPrice !== undefined ? product.oldPrice : centsToInput(product.oldPriceCents) %>"></label>
+  <label><span><%= t('a.p.priceEgp') %></span>
+    <input name="price" required inputmode="decimal" value="<%= product.price !== undefined ? product.price : centsToInput(product.priceCents) %>" placeholder="250" dir="ltr"></label>
+  <label><span><%= t('a.p.oldPrice') %></span>
+    <input name="oldPrice" inputmode="decimal" value="<%= product.oldPrice !== undefined ? product.oldPrice : centsToInput(product.oldPriceCents) %>" dir="ltr"></label>
 
-  <label><span>Stock quantity</span>
+  <label><span><%= t('a.p.stockQty') %></span>
     <input name="stock" type="number" min="0" max="100000" required value="<%= product.stock != null ? product.stock : 0 %>"></label>
-  <label><span>Category</span>
+  <label><span><%= t('a.p.category') %></span>
     <select name="categoryId">
-      <option value="">— None —</option>
+      <option value=""><%= t('a.none') %></option>
       <% categories.forEach(function (c) { %>
         <option value="<%= c.id %>" <%= product.categoryId === c.id ? 'selected' : '' %>><%= c.nameEn %> / <%= c.nameAr %></option>
       <% }) %>
     </select>
-    <% if (!categories.length) { %><small class="muted">Tip: create categories first in <a href="/admin/categories">Categories</a>.</small><% } %>
+    <% if (!categories.length) { %><small class="muted"><%= t('a.p.catTip') %> <a href="/admin/categories"><%= t('a.nav.categories') %></a>.</small><% } %>
   </label>
 
   <div class="span-2 image-field">
     <div class="image-preview" id="imagePreview">
-      <% if (product.imagePath) { %><img src="<%= product.imagePath %>" alt="Current picture"><% } else { %><span class="muted">No picture</span><% } %>
+      <% if (product.imagePath) { %><img src="<%= product.imagePath %>" alt=""><% } else { %><span class="muted"><%= t('a.p.noPicture') %></span><% } %>
     </div>
     <div>
-      <label><span>Picture (JPG, PNG or WEBP, max 3 MB)</span>
+      <label><span><%= t('a.p.pictureLabel') %></span>
         <input type="file" name="image" id="imageInput" accept="image/jpeg,image/png,image/webp"></label>
       <% if (product.imagePath) { %>
-        <label class="check-row"><input type="checkbox" name="removeImage"> Remove current picture</label>
+        <label class="check-row"><input type="checkbox" name="removeImage"> <%= t('a.p.removePicture') %></label>
       <% } %>
     </div>
   </div>
 
-  <label class="check-row span-2"><input type="checkbox" name="isActive" <%= product.isActive ? 'checked' : '' %>> Visible in the store</label>
+  <label class="check-row span-2"><input type="checkbox" name="isActive" <%= product.isActive ? 'checked' : '' %>> <%= t('a.p.visibleInStore') %></label>
 
-  <div class="span-2"><button class="btn btn-primary" type="submit"><%= isEdit ? 'Save changes' : 'Add product' %></button></div>
+  <div class="span-2"><button class="btn btn-primary" type="submit"><%= isEdit ? t('a.p.saveChanges') : t('a.p.addTitle') %></button></div>
 </form>
 <%- include('../partials/admin-foot') %>

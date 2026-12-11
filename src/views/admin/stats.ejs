@@ -1,19 +1,19 @@
-<%- include('../partials/admin-head', { title: 'Visitors' }) %>
-<h1>Visitors</h1>
-<p class="muted small">Real visits only: bots, link previews and the admin panel are not counted. Each browser counts once per day. Times are Cairo time.</p>
+<%- include('../partials/admin-head', { title: t('a.st.title') }) %>
+<h1><%= t('a.st.title') %></h1>
+<p class="muted small"><%= t('a.st.note') %></p>
 
 <div class="stats">
-  <div class="card stat stat-accent"><span>Visitors today</span><strong><%= cards.today %></strong><small class="muted"><%= cards.todayViews %> page views</small></div>
-  <div class="card stat"><span>Last 7 days</span><strong><%= cards.week %></strong><small class="muted">visitors</small></div>
-  <div class="card stat"><span>Last 30 days</span><strong><%= cards.month %></strong><small class="muted"><%= cards.monthViews %> page views</small></div>
-  <div class="card stat"><span>Orders (30 days)</span><strong><%= cards.monthOrders %></strong><small class="muted">not counting cancelled</small></div>
-  <div class="card stat"><span>All time</span><strong><%= cards.allVisitors %></strong><small class="muted"><%= cards.allViews %> page views</small></div>
+  <div class="card stat stat-accent"><span><%= t('a.dash.visitorsToday') %></span><strong><%= cards.today %></strong><small class="muted"><%= t('a.dash.pageViews', { n: cards.todayViews }) %></small></div>
+  <div class="card stat"><span><%= t('a.st.week') %></span><strong><%= cards.week %></strong><small class="muted"><%= t('a.st.visitors') %></small></div>
+  <div class="card stat"><span><%= t('a.st.month') %></span><strong><%= cards.month %></strong><small class="muted"><%= t('a.dash.pageViews', { n: cards.monthViews }) %></small></div>
+  <div class="card stat"><span><%= t('a.st.orders30') %></span><strong><%= cards.monthOrders %></strong><small class="muted"><%= t('a.st.notCancelled') %></small></div>
+  <div class="card stat"><span><%= t('a.st.allTime') %></span><strong><%= cards.allVisitors %></strong><small class="muted"><%= t('a.dash.pageViews', { n: cards.allViews }) %></small></div>
 </div>
 
 <section class="card pad">
   <div class="row-between">
-    <h2>Last 14 days</h2>
-    <div class="legend small"><span class="dot-v"></span> Visitors <span class="dot-o"></span> Orders</div>
+    <h2><%= t('a.st.days14') %></h2>
+    <div class="legend small"><span class="dot-v"></span> <%= t('a.st.legendV') %> <span class="dot-o"></span> <%= t('a.st.legendO') %></div>
   </div>
   <div class="bars" role="img" aria-label="Visitors and orders per day for the last 14 days">
     <% chart.forEach(function (c, i) { %>
@@ -30,12 +30,12 @@
 </section>
 
 <section class="card pad mt">
-  <h2>Most viewed pages (30 days)</h2>
+  <h2><%= t('a.st.top') %></h2>
   <% if (!topPages.length) { %>
-    <p class="muted">No visits recorded yet. Numbers appear as soon as people open the store.</p>
+    <p class="muted"><%= t('a.st.empty') %></p>
   <% } else { %>
     <table class="table">
-      <thead><tr><th>Page</th><th>Views</th></tr></thead>
+      <thead><tr><th><%= t('a.st.page') %></th><th><%= t('a.st.views') %></th></tr></thead>
       <tbody>
       <% topPages.forEach(function (p) { %>
         <tr><td><a href="<%= p.path %>" target="_blank" rel="noopener"><%= p.label %></a> <span class="muted small" dir="ltr"><%= p.path %></span></td><td><%= p.views %></td></tr>

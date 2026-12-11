@@ -1,16 +1,17 @@
+<% const dateLocale = lang === 'ar' ? 'ar-EG' : 'en-GB'; %>
 <div class="table-wrap card">
 <table class="table">
-  <thead><tr><th>#</th><th>Date</th><th>Customer</th><th>Phone</th><th>City</th><th>Total</th><th>Status</th></tr></thead>
+  <thead><tr><th>#</th><th><%= t('a.o.date') %></th><th><%= t('a.o.customer') %></th><th><%= t('a.o.phone') %></th><th><%= t('a.o.city') %></th><th><%= t('a.total') %></th><th><%= t('a.o.status') %></th></tr></thead>
   <tbody>
   <% orders.forEach(function (o) { %>
     <tr>
       <td><a href="/admin/orders/<%= o.id %>">#<%= o.id %></a></td>
-      <td><%= o.createdAt.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }) %></td>
+      <td><%= o.createdAt.toLocaleString(dateLocale, { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }) %></td>
       <td><%= o.customerName %></td>
       <td dir="ltr"><%= o.phone %></td>
       <td><%= o.city %></td>
       <td><%= money(o.totalCents) %></td>
-      <td><span class="status status-<%= o.status.toLowerCase() %>"><%= o.status %></span></td>
+      <td><span class="status status-<%= o.status.toLowerCase() %>"><%= t('status.' + o.status) %></span></td>
     </tr>
   <% }) %>
   </tbody>
