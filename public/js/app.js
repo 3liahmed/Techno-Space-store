@@ -28,18 +28,83 @@
     });
   });
 
-  /* ---------- Admin image preview ---------- */
+  /* ---------- Admin picture: shrink before upload + preview ----------
+     Phone photos are often 5–12 MB, but the host (Vercel) refuses uploads over ~4.5 MB.
+     So the browser resizes the picture to max 1600 px and re-saves it as JPEG first. */
   var imgInput = document.getElementById('imageInput');
   var imgPreview = document.getElementById('imagePreview');
+  var MAX_SIDE = 1600;
+  var pendingResize = null;
+
+  function shrinkImage(file) {
+    return new Promise(function (resolve) {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return resolve(file);
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+        // Small enough already: keep the original file untouched.
+        if (scale === 1 && file.size <= 1.5 * 1024 * 1024) { URL.revokeObjectURL(url); return resolve(file); }
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff'; // JPEG has no transparency: put PNG cut-outs on white
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(function (blob) {
+          if (!blob || blob.size >= file.size) return resolve(file);
+          var name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+          resolve(new File([blob], name, { type: 'image/jpeg', lastModified: Date.now() }));
+        }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  }
+
   if (imgInput && imgPreview) {
+    var imgForm = imgInput.form;
+    var submitBtn = imgForm && imgForm.querySelector('button[type="submit"]');
     imgInput.addEventListener('change', function () {
       var file = imgInput.files && imgInput.files[0];
       if (!file) return;
-      var img = document.createElement('img');
-      img.alt = 'Preview';
-      img.src = URL.createObjectURL(file);
-      imgPreview.replaceChildren(img);
+      if (submitBtn) submitBtn.disabled = true;
+      pendingResize = shrinkImage(file).then(function (small) {
+        if (small !== file && window.DataTransfer) {
+          try {
+            var dt = new DataTransfer();
+            dt.items.add(small);
+            imgInput.files = dt.files;
+          } catch (e) { /* very old browser: keep the original */ }
+        }
+        var shown = (imgInput.files && imgInput.files[0]) || file;
+        var img = document.createElement('img');
+        img.alt = 'Preview';
+        img.src = URL.createObjectURL(shown);
+        imgPreview.replaceChildren(img);
+        var note = document.createElement('small');
+        note.className = 'muted img-size';
+        note.textContent = Math.round(shown.size / 1024) + ' KB';
+        imgPreview.appendChild(note);
+      }).finally(function () {
+        pendingResize = null;
+        if (submitBtn) submitBtn.disabled = false;
+      });
     });
+    if (imgForm) {
+      imgForm.addEventListener('submit', function (e) {
+        if (pendingResize) { e.preventDefault(); pendingResize.then(function () { imgForm.requestSubmit ? imgForm.requestSubmit() : imgForm.submit(); }); return; }
+        var f = imgInput.files && imgInput.files[0];
+        if (f && f.size > 3 * 1024 * 1024) {
+          e.preventDefault();
+          window.alert('This picture is still larger than 3 MB. Please choose a smaller picture (JPG, PNG or WEBP).');
+        }
+      });
+    }
   }
 
   /* ---------- Cart (stored in this browser) ---------- */
