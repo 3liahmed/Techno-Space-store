@@ -11,7 +11,7 @@ const cookieOpts = {
 
 function locals(req, res, next) {
   const lang = LANGS.includes(req.cookies.lang) ? req.cookies.lang : 'ar';
-  const theme = req.cookies.theme === 'light' ? 'light' : 'dark';
+  const theme = req.cookies.theme === 'dark' ? 'dark' : 'light'; // white by default
 
   req.lang = lang;
   res.locals.lang = lang;
