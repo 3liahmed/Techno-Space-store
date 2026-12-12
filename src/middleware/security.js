@@ -18,10 +18,10 @@ function securityHeaders() {
       directives: {
         'default-src': ["'self'"],
         'script-src': ["'self'"],
-        'style-src': ["'self'"],
+        'style-src': ["'self'", 'https://fonts.googleapis.com'],
         'img-src': ["'self'", 'data:', 'blob:', 'https://*.public.blob.vercel-storage.com'],
         'connect-src': ["'self'"],
-        'font-src': ["'self'"],
+        'font-src': ["'self'", 'https://fonts.gstatic.com'],
         'form-action': ["'self'"],
         'frame-ancestors': ["'none'"],
         'object-src': ["'none'"],
